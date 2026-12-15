@@ -15,6 +15,7 @@ if (is_numeric($ID)) {
 	$name = $row['NAME'];
 	$title = $name;
 	$ip = $row['IP'];
+#	$status = $row['STATUS'] ? 'enabled' : 'disabled';
 	if ($row['CID_TIME'] > 0) {$cid = date('Y-m-d H:i:s',$row['CID_TIME']); };
 	$date_added = date('Y-m-d H:i:s',$row['DATE_ADDED']);
 	if ($row['LAST_DATE'] > 0) {$last_date = date('Y-m-d H:i:s',$row['LAST_DATE']); };
@@ -30,10 +31,10 @@ if (is_numeric($ID)) {
 	$contents = <<<EOD
 <table class="pagelet_table">
 	<tr class="pglt_tb_hdr">
-		<td>IP Address</td><td>Hostname on Device</td><td>Date Added to DB</td>
+		<td>IP Address</td><td>Hostname on Device</td><td>Date Added to DB</td><!-- <td>Backup Status</td> -->
 	</tr>
 	<tr class="odd">
-		<td>$ip</td><td>$host</td><td>$date_added</td>
+		<td>$ip</td><td>$host</td><td>$date_added</td><!-- <td>$status</td> -->
 	</tr>
 </table>
 <br />

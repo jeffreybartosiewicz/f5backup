@@ -32,11 +32,11 @@ Functions in this module -
 import sys, time, bigsuds, os
 from base64 import b64decode,b64decode
 
-def file_download(bigip_obj,src_file,dst_file,chunk_size,buff = 1048576):
+def file_download(log,bigip_obj,src_file,dst_file,chunk_size,buff = 1048576):
    '''
 file_download - Download file from F5 via iControl
 Usage - file_download(bigip_obj,src_file,dst_file,chunk_size,buff = n)
-    @param bigip_obj: the bigsuds iControl object
+    @param bigip_obj: the bigsuds icontol object
     @param src_file: file on F5
     @paramdst_file: local file
     @paramchunk_size: download size for each chunk
@@ -44,7 +44,7 @@ Usage - file_download(bigip_obj,src_file,dst_file,chunk_size,buff = n)
 Returns - returns file size in bytes if job completed
 Raises exceptions if job failed
    '''
-   # Set beginning vars
+   # Set begining vars
    foffset = 0
    timeout_error = 0 
    fbytes = 0
@@ -60,6 +60,7 @@ Raises exceptions if job failed
                                                          chunk_size = chunk_size, 
                                                          file_offset = foffset)
       except:
+         log.info('Failed to connect to device')
          timeout_error += 1
          # is this the 3rd connection attempt?
          if (timeout_error >= 3):

@@ -126,7 +126,7 @@ class LogSimple(object):
       self.close()
       
       # Generate list of max file numbers
-      findex_list = range(self.max_files - 1)
+      findex_list = list(range(self.max_files - 1))
       findex_list.reverse()
       
       # loop through file number renaming
@@ -192,7 +192,7 @@ class LogSimple(object):
          self._logfile.write(log_message)
          self._logfile.flush()
          os.fsync(self._logfile.fileno())
-
+   
    # Logging events at levels
    def debug(self,message):
       self._write(message,10,'DEBUG')

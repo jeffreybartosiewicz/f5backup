@@ -41,8 +41,8 @@ $time_hr =  str_pad(($setarray['BACKUP_TIME'] - $time_min)/60, 2, 0, STR_PAD_LEF
 $sth = $dbcore->prepare("SELECT NAME FROM BACKUP_USER WHERE ID = 0");
 $sth->execute();
 $user = $sth->fetchColumn();
-
 $message = '';
+
 
 // Is this a POST ?
 if ($_SERVER['REQUEST_METHOD'] == "POST") {

@@ -90,7 +90,7 @@ try {
 
    $dbcore->commit();
 } catch (Exception $e) {
-   if ( $dbcore->inTransaction ) { $dbcore->rollBack(); };
+   if ($dbcore->inTransaction()) {$dbcore->rollBack();}
    $error = $e->getMessage();
 };
 ?>

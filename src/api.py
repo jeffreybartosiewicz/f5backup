@@ -1,33 +1,60 @@
-#!/usr/bin/env python
-#
-import sys
-from daemon import runner
-from tornado.wsgi import WSGIContainer
-from tornado.httpserver import HTTPServer
-from tornado.ioloop import IOLoop
-from tornado.options import options
+#!/usr/bin/env python3
 
-sys.path.append('%s/lib' % sys.path[0])
+import asyncio
+import logging
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from tornado.httpserver import HTTPServer
+from tornado.wsgi import WSGIContainer
+
+BASE_DIR = Path(__file__).resolve().parent
+LIB_DIR = BASE_DIR / "lib"
+
+sys.path.insert(0, str(LIB_DIR))
+
 from api_lib import app
 
 
-class webservice():
+HOST = "127.0.0.1"
+PORT = 5380
+MAX_WORKERS = 8
 
-	def __init__(self):
-		self.stdin_path = '/dev/null'
-		self.stdout_path = '/dev/null'
-		self.stderr_path = '/dev/null'
-		self.pidfile_path = '/opt/f5backup/pid/api.pid'
-		self.pidfile_timeout = 5
 
-	def run(self):
-		options.log_file_prefix = '/opt/f5backup/log/api.log'
-		options.log_file_num_backups = 3
-		options.log_file_max_size = 10485760
-		options.parse_command_line()
-		http_server = HTTPServer(WSGIContainer(app))
-		http_server.listen(5380, address='127.0.0.1')
-		IOLoop.instance().start()
+async def main() -> None:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
 
-daemon_runner = runner.DaemonRunner( webservice() )
-daemon_runner.do_action()
+    logger = logging.getLogger("f5backup.api")
+
+    executor = ThreadPoolExecutor(
+        max_workers=MAX_WORKERS,
+        thread_name_prefix="f5backup-api",
+    )
+
+    container = WSGIContainer(
+        app,
+        executor=executor,
+    )
+
+    server = HTTPServer(container)
+    server.listen(PORT, address=HOST)
+
+    logger.info("F5 Backup API listening on http://%s:%d", HOST, PORT)
+
+    try:
+        await asyncio.Event().wait()
+    finally:
+        logger.info("Stopping F5 Backup API")
+        server.stop()
+        executor.shutdown(wait=True)
+
+
+if __name__ == "__main__":
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        pass
