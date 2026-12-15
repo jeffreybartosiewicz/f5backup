@@ -1,0 +1,27 @@
+[Unit]
+Description=F5 Backup API
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+
+User=f5backup
+Group=users
+WorkingDirectory=/opt/f5backup
+
+ExecStart=/opt/f5backup/.venv_f5backup/bin/python /opt/f5backup/api.py
+
+Restart=on-failure
+RestartSec=5s
+
+TimeoutStopSec=30s
+KillSignal=SIGTERM
+
+Environment=PYTHONUNBUFFERED=1
+
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

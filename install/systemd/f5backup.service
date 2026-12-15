@@ -1,0 +1,24 @@
+[Unit]
+Description=F5 Configuration Backup
+Documentation=man:systemd.service(5)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+
+User=f5backup
+Group=users
+WorkingDirectory=/opt/f5backup
+
+ExecStart=/usr/bin/flock --nonblock /opt/f5backup/f5backup.lock /opt/f5backup/.venv_f5backup/bin/python3 /opt/f5backup/f5backup.py
+
+TimeoutStartSec=4h
+
+StandardOutput=journal
+StandardError=journal
+
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target
