@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 import os
 import sys
+import subprocess
 from flask import Flask, jsonify, abort, request, make_response
 
 # Get program libs
@@ -50,14 +51,15 @@ def status():
    '''
 Health check for web service and f5backup daemon
    '''
-   try:
-      # Check for f5backup daemon
-      with open('%s/pid/f5backup.pid' % sys.path[0],'r') as psfile:
-         pid = int( psfile.readline().rstrip() )
-      os.kill(pid,0)
-      return jsonify( {'status' : 'GOOD'} )
-   except:
+   result = subprocess.run(
+        ["systemctl", "is-active", "--quiet", "f5backup.timer"],
+        check=False
+        )
+   print("returncode: ", result.returncode)
+   if result.returncode:
       return jsonify( {'status' : 'ERROR','error': 'Backup service is down!' } )
+   else:
+      return jsonify( {'status' : 'GOOD'} )
 
 @app.route('/api/v1.0/crypto/encrypt/', methods = ['POST'])
 def encrypt():
@@ -104,16 +106,21 @@ def adauth():
    @param error:  A string containing the error of why the user 
    '''
    #Input validation
-   try:
-      # Check for user and passwd in POST
-      if 'user' and 'passwd' not in request.json.keys():
-         abort(400)
-      elif not request.json or len(request.json['user']) == 0:
-         abort(400)
-   except:
+   if not request.is_json:
       abort(400)
-   
-   # Authenicate
+
+   data = request.get_json()
+
+   if not isinstance(data, dict):
+      abort(400)
+
+   if not all(
+      isinstance(data.get(key), str) and data[key]
+      for key in ('user', 'passwd')
+   ):
+      abort(400)
+
+   # Authenticate
    try:
       result = backup_adauth.adauthenicate(
                   str(request.json['user']),

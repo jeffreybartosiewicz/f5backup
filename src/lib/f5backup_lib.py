@@ -25,12 +25,17 @@ import time
 import logsimple
 import sqlite3 as sq
 import bigsuds
-
-# Add f5backup lib folder to sys.path 
-sys.path.append('%s/lib' % sys.path[0])
-# Import F5 backup libs
 import m2secret
+
+# Add f5backup lib folder to sys.path
+BASE_DIR=sys.path[0] 
+sys.path.append('%s/lib' % sys.path[0])
+
+# Import F5 backup libs
 from econtrol import *
+
+# BigSuds timeout setting
+BsTimeout=600
 
 class BackupError(Exception):
    '''Base class for fatal errors in backup program'''
@@ -109,12 +114,12 @@ Return - dict of creds
       '''
       # Get user and encypted pass from DB, convert to dict of str types
       self.dbc.execute("SELECT NAME,PASS FROM BACKUP_USER")
-      raw_creds = dict(zip( ['name','passwd'], [str(i) for i in self.dbc.fetchone()] ))
+      raw_creds = dict(list(zip( ['name','passwd'], [str(i) for i in self.dbc.fetchone()] )))
       
       # Decrypt pass and return dict of creds
       secret = m2secret.Secret()
       secret.deserialize(raw_creds['passwd'])
-      return { 'name' : raw_creds['name'], 'passwd' : secret.decrypt(key) }
+      return { 'name' : raw_creds['name'], 'passwd' : secret.decrypt(key).decode('utf-8') }
    
    def dev_info(self,obj,dev_id):
       '''
@@ -155,7 +160,7 @@ get_certs(bigsuds_obj,dev_id) - gets cert info
          
          # Get certs from device
          certs = obj.Management.KeyCertificate.get_certificate_list("MANAGEMENT_MODE_DEFAULT")
-         
+
          #Create list of certs for DB
          certlist = []
          for i in certs:
@@ -173,6 +178,7 @@ get_certs(bigsuds_obj,dev_id) - gets cert info
                i['certificate']['subject']['division_name'],
                i['certificate']['subject']['common_name'])
             )
+
          # Insert list into DB
          self.dbc.executemany( '''INSERT INTO CERTS_TEMP ('DEVICE',
          'NAME','ISSUER','EXPIRE','SN','KEY','SUB_C',
@@ -259,8 +265,10 @@ def main():
    # Open new log file. Quit if permission denied.
    try:
       logfile = '%s/log/%s-backup.log' % (sys.path[0],date)
+      print("sys path3: ",sys.path[0])
+      print("logfile: ",logfile)
       log = logsimple.LogSimple(logfile,max_files=5)
-      log.setlevel('INFO')
+      log.setlevel('DEBUG')
    except:
       e = sys.exc_info()[1]
       raise BackupError('Unable to open logfile %s' % e)
@@ -270,7 +278,7 @@ def main():
    # Connect to DB
    try:
       db = sq.connect(sys.path[0] + '/db/main.db')
-      log.debug('Connected to database.')
+      log.info('Connected to database.')
    except:
       e = sys.exc_info()[1]
       log.critical('Can\'t open database - %s' % e)
@@ -282,9 +290,12 @@ def main():
    dbc = db.cursor()
    
    # Get log level from DB and reset in logging object
+   log.info('Set log level from DB')
    dbc.execute("SELECT LEVEL FROM LOGGING WHERE NAME = 'BACKUPJOB'")
-   log.setlevel( str(dbc.fetchone()[0]) )
-   log.debug('Set log level from DB')
+   loglevel = str(dbc.fetchone()[0])
+#   loglevel = 'DEBUG'
+   log.setlevel( loglevel )
+   log.info('Log Level set to %s.' % loglevel )
 
    # Create job object
    job = _JobFunctions(log,db,dbc,date)
@@ -302,11 +313,11 @@ def main():
       creds = job.getcreds(cryptokey)
    except:
       e = sys.exc_info()[1]
-      log.critical('Can\'t get credentials from DB - %s' % e)
+      log.critical('f5backup_lib.py: Can\'t get credentials from DB - %s' % e)
       log.critical('Terminating backup job.')
       job.add_error()
       log.close()
-      raise BackupError('Can\'t get credentials from DB - %s' % e)
+      raise BackupError('f5backup_lib.py: Can\'t get credentials from DB - %s' % e)
    
    # Get backup settings from DB
    log.debug('Getting backup settings from DB.')
@@ -316,6 +327,7 @@ def main():
    # Get list of devices
    log.debug('Getting list of devices.')
    dbc.execute("SELECT ID,NAME,IP,CID_TIME FROM DEVICES")
+#  dbc.execute("SELECT ID,NAME,IP,CID_TIME FROM DEVICES WHERE ENABLED = 1")
    devices = [ {'id' : idn, 'name' : name, 'ip' : ip, 'cid': cid} for idn, name, ip, cid in dbc.fetchall() ]
    
    # Delete all certs from DB
@@ -363,8 +375,8 @@ def main():
       ip = dev['name'] if dev['ip'] == 'NULL' else dev['ip']
       
       # create connection object
-      b = bigsuds.BIGIP(hostname = ip, username = creds['name'], password = creds['passwd']) 
-      
+      b = bigsuds.BIGIP(hostname = ip, username = creds['name'], password = creds['passwd'],timeout=BsTimeout) 
+
       # Get device info
       log.debug('Getting device info for %s.' % dev['name'])
       try:
@@ -389,15 +401,20 @@ def main():
       if cid == dev['cid']:
          log.info('CID times match for %s. Configuration unchanged. Skipping download.' % dev['name'])
       else:
-         log.info('CID times do not match for %s. Old - %d, New - %d. Downloading backup file.' % (
-                                                                           dev['name'],
-                                                                           dev['cid'],
-                                                                           cid)
-                                                                           ) 
-         # Make device create UCS file, Download UCS file, Disconnect session, Write new cid time to DB
+         # Make device create UCS file, 
          try:
+            log.info('CID times do not match for %s. Old - %d, New - %d. Creating new backup file.' % (dev['name'],dev['cid'],cid))
             b.System.ConfigSync.save_configuration(filename = 'configbackup.ucs',save_flag = 'SAVE_FULL')
-            dbytes = file_download(
+         except:
+            e = sys.exc_info()[1]
+            log.error('Create file failed for %s - %s' % (dev['name'],e) )
+            job.add_error(str(dev['id']) )
+            continue
+ 
+         # Download UCS file, Disconnect session, Write new cid time to DB
+         try:
+            log.debug('UCS File Created, Downloading...')
+            dbytes = file_download(log,
                b,'/var/local/ucs/configbackup.ucs',
                '%s/devices/%s/%s-%s-backup.ucs' % (sys.path[0], 
                dev['name'],date,dev['name']) ,65535

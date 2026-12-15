@@ -77,8 +77,8 @@ class CertReconcile(object):
          # from certs_tmp to certs DB
          self.log.debug('Cert prepare, getting list of certs from ' + 
                         'certs_temp table the need to be copied.')
-         for dev in certs_tmp.keys():
-            for cert in certs_tmp[dev].keys():
+         for dev in list(certs_tmp.keys()):
+            for cert in list(certs_tmp[dev].keys()):
                try:
                   # Remove matching certs from cert dict
                   del certs[dev][cert]
@@ -91,9 +91,9 @@ class CertReconcile(object):
          # to be delete from certs DB
          self.log.debug('Cert prepare, getting list of certs from ' + 
                         'certs table the need to be deleted.')
-         for dev in certs.keys():
+         for dev in list(certs.keys()):
             if len(certs[dev]):
-               self.del_certs.extend(certs[dev].values())
+               self.del_certs.extend(list(certs[dev].values()))
          
          self.log.debug('Cert prepare, cert IDs to delete: %s.' % str(self.del_certs) )
       
@@ -125,7 +125,7 @@ class CertReconcile(object):
          dbc = db.cursor()
       except:
          e = sys.exc_info()[1]
-         print (e)
+         print(e)
          self.log.critical('Certs reconcile - %s' % e)
          return 
       

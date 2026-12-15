@@ -1,0 +1,6 @@
+suds-community
+six
+m2secret-py3
+
+#Install using --no-deps
+#bigsuds

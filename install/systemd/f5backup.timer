@@ -1,0 +1,14 @@
+[Unit]
+Description=Check F5 Backup Schedule Every Minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+
+# Run shortly after startup if a scheduled invocation was missed.
+Persistent=true
+
+Unit=f5backup.service
+
+[Install]
+WantedBy=timers.target

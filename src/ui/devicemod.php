@@ -30,6 +30,9 @@ switch ( $_GET["page"] ) {
    case "Add" :
       include ("include/device_add.php");
       break;
+#   case "Enable" :
+#      include ("include/device_enable.php");
+#      break;
    default:
       // if none, redirect to devices page
       header("Location: /devices.php"); 

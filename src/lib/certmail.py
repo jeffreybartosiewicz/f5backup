@@ -104,7 +104,7 @@ class CertReport(object):
       self.log.debug('Email prepare, creating email dict.')
       db_keys = ['sender','sender_title','to_mail','subject','hide_ack','tls',
                  'server','port','login','login_user','login_crypt']
-      self.email_set = dict(zip(db_keys,db_values))
+      self.email_set = dict(list(zip(db_keys,db_values)))
       
       # Get user password
       try:
@@ -158,7 +158,7 @@ class CertReport(object):
       expired = self._get_certs(dbc.fetchall())
       
       # Get expired and expiring with in 30 days that have been acked
-      self.log.debug('Email prepare, getting acknowledged certs.')
+      self.log.debug('Email prepare, getting acked certs.')
       dbc.execute('''SELECT ID,NAME,DEVICE,SUB_CN,EXPIRE FROM CERTS WHERE 
                      EXPIRE < ? AND ACK = 1 ORDER BY EXPIRE''', (self.thirty_days,) )
       acked = self._get_certs(dbc.fetchall())

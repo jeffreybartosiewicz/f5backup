@@ -20,6 +20,7 @@ if ( isset($_GET["id"]) ) {
 			</td>
 			<td>Name</td>
 			<td>IP</td>
+			<!-- <td>Status</td> -->
 		</tr>
 	<form action="devicemod.php" method="get">
 EOD;
@@ -30,6 +31,7 @@ EOD;
 		$name = $row['NAME'];
 		$id = $row['ID'];
 		$ip = $row['IP'];
+#		$status = $row['STATUS'] ? 'enabled' : 'disabled';
 		if ($ip == "NULL") {$ip = "DNS";}; // set IP to DNS for devices w/o IPs
 		$class = "even";
 		if ($count & 1 ) {$class = "odd";};
@@ -41,6 +43,7 @@ EOD;
 				<a href="devices.php?page=device&id=$id">$name</a>
 			</td>
 			<td>$ip</td>
+			<!-- <td>$status</td> -->
 		</tr> 
 EOD;
 		$count++;
@@ -49,6 +52,8 @@ EOD;
 	</table>
 	<input type="submit" name="page" value="Add">
 	<input type="submit" name="page" value="Delete">
+        <!-- <input type="submit" name="page" value="Enable"> -->
+        <!-- <input type="submit" name="page" value="Disable"> -->
 	</form> 
 EOD;
 };

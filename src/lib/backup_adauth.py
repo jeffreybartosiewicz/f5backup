@@ -56,8 +56,11 @@ def adauthenicate(user,passwd):
       raise Exception(e)
    
    # Get log level from DB and reset in logging object
+   authlog.info('Getting log level from db.')
    dbc.execute("SELECT LEVEL FROM LOGGING WHERE NAME = 'AUTH'")
-   authlog.setlevel( str(dbc.fetchone()[0]) )
+   loglevel = str(dbc.fetchone()[0])
+   authlog.setlevel( loglevel )
+   authlog.info('Log level set to %s.' % loglevel)
    
    # Check for value in list bind
    if type(bind) is tuple:
@@ -79,7 +82,7 @@ def adauthenicate(user,passwd):
       bind['passwd'] = secret.decrypt(cryptokey) 
    except:
       e = sys.exc_info()[1]
-      authlog.critical('Can\'t get credentials from DB - %s' % e)
+      authlog.critical('backup_adauth.py: Can\'t get credentials from DB - %s' % e)
       authlog.close()
       raise Exception(e)
    
