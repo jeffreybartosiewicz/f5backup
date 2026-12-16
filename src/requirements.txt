@@ -1,6 +1,11 @@
 suds-community
 six
 m2secret-py3
+tornado
+flask
+python-ldap
+M2Crypto
+packaging
 
 #Install using --no-deps
 #bigsuds
