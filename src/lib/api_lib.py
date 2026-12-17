@@ -79,13 +79,14 @@ Encryption function - encrypt string using key from file
    try:
       with open('%s/.keystore/backup.key' % sys.path[0],'r') as psfile:
          cryptokey = psfile.readline().rstrip()
-   except:
+   except Exception as e:
+      print(f"An error Cccurd: {e}")
       abort(500)
    
    # Encrypt string and return response, m2secret does not like unicode
    secret = m2secret.Secret()
    secret.encrypt(str(request.json['string']), cryptokey)
-   serialized = secret.serialize()
+   serialized = secret.serialize().decode('ascii')
    
    return jsonify( {'result' : serialized } )
 

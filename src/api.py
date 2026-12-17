@@ -12,10 +12,11 @@ from tornado.wsgi import WSGIContainer
 BASE_DIR = Path(__file__).resolve().parent
 LIB_DIR = BASE_DIR / "lib"
 
-sys.path.insert(0, str(LIB_DIR))
+#sys.path.insert(0, str(LIB_DIR))
 
-from api_lib import app
+from lib.api_lib import app
 
+#sys.path.remove(str(LIB_DIR))
 
 HOST = "127.0.0.1"
 PORT = 5380
