@@ -28,17 +28,49 @@ class iControlREST:
         self.session.verify = self.verify_ssl
         self.token = None
 
+        try:
+            self.connect()
+        except Exception:
+            self.session.close()
+            raise
+
     # ==============================================================
     # Authentication and Session Management
     # ==============================================================
 
     def connect(self):
         """Authenticate and establish an iControl REST session."""
-        raise NotImplementedError
+        if self.token is not None:
+            return
+
+        payload = {
+            "username": self.username,
+            "password": self.password,
+            "loginProviderName": "tmos"
+        }
+
+        response = self._post(
+            "/mgmt/shared/authn/login",
+            json=payload
+        )
+
+        self.token = response.json()["token"]["token"]
+
+        self.session.headers.update({
+            "X-F5-Auth-Token": self.token
+        })
 
     def disconnect(self):
         """Revoke the authentication token and close the session."""
-        raise NotImplementedError
+        try:
+            if self.token is not None:
+                self._delete(
+                    f"/mgmt/shared/authz/tokens/{self.token}"
+                )
+        finally:
+            self.token = None
+            self.session.headers.pop("X-F5-Auth-Token", None)
+            self.session.close()
 
     # ==============================================================
     # Internal HTTP Request Handling
@@ -63,13 +95,13 @@ class iControlREST:
     def _get(self, endpoint, **kwargs):
         """Execute an HTTP GET request."""
         return self._request("GET", endpoint, **kwargs)
-    
-    
+
+
     def _post(self, endpoint, **kwargs):
         """Execute an HTTP POST request."""
         return self._request("POST", endpoint, **kwargs)
-    
-    
+
+
     def _delete(self, endpoint, **kwargs):
         """Execute an HTTP DELETE request."""
         return self._request("DELETE", endpoint, **kwargs)
