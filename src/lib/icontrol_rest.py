@@ -1,0 +1,168 @@
+#!/usr/bin/env python
+
+"""
+F5 BIG-IP iControl REST API interface.
+
+Provides authentication, system information, configuration change
+tracking, UCS backup management, failover status, and certificate
+retrieval for F5Backup.
+"""
+
+from urllib import response
+
+import requests
+
+
+class iControlREST:
+    """Interface for communication with an F5 BIG-IP device."""
+
+    def __init__(self, host, username, password, verify_ssl=True, timeout=30):
+        """Initialize the device connection parameters."""
+        self.host = host
+        self.username = username
+        self.password = password
+        self.base_url = f"https://{host}"
+        self.verify_ssl = verify_ssl
+        self.timeout = timeout
+        self.session = requests.Session()
+        self.session.verify = self.verify_ssl
+        self.token = None
+
+    # ==============================================================
+    # Authentication and Session Management
+    # ==============================================================
+
+    def connect(self):
+        """Authenticate and establish an iControl REST session."""
+        raise NotImplementedError
+
+    def disconnect(self):
+        """Revoke the authentication token and close the session."""
+        raise NotImplementedError
+
+    # ==============================================================
+    # Internal HTTP Request Handling
+    # ==============================================================
+
+    def _request(self, method, endpoint, **kwargs):
+        """Execute an HTTP request against the F5 device."""
+    
+        url = f"{self.base_url}{endpoint}"
+    
+        kwargs.setdefault("timeout", self.timeout)
+    
+        response = self.session.request(
+            method=method,
+            url=url,
+            **kwargs
+        )
+
+        response.raise_for_status()
+        return response
+
+    def _get(self, endpoint, **kwargs):
+        """Execute an HTTP GET request."""
+        return self._request("GET", endpoint, **kwargs)
+    
+    
+    def _post(self, endpoint, **kwargs):
+        """Execute an HTTP POST request."""
+        return self._request("POST", endpoint, **kwargs)
+    
+    
+    def _delete(self, endpoint, **kwargs):
+        """Execute an HTTP DELETE request."""
+        return self._request("DELETE", endpoint, **kwargs)
+
+    def _get_collection(self, endpoint, **kwargs):
+        """Retrieve a complete REST collection, including pagination."""
+        raise NotImplementedError
+
+    def _download_file(self, endpoint, destination):
+        """Download a file using the F5 REST file-transfer mechanism."""
+        raise NotImplementedError
+
+    # ==============================================================
+    # System Information
+    # ==============================================================
+
+    def get_system_info(self):
+        """
+        Retrieve device hardware and software information.
+
+        Information includes:
+            - Model / Platform
+            - Hostname
+            - Product Category
+            - Serial Number
+            - Software Version
+            - Build
+            - Installation Volume
+        """
+        raise NotImplementedError
+
+    # ==============================================================
+    # Configuration Change Tracking
+    # ==============================================================
+
+    def get_config_change_id(self):
+        """
+        Retrieve the local configuration change identifier.
+
+        Intended to replace the legacy SOAP API call for
+        Configsync.LocalConfigTime.
+        """
+        raise NotImplementedError
+
+    # ==============================================================
+    # UCS Backup Management
+    # ==============================================================
+
+    def create_ucs(self, filename="configbackup.ucs"):
+        """Create a full UCS configuration backup on the device."""
+        raise NotImplementedError
+
+    def download_ucs(self, destination, filename="configbackup.ucs"):
+        """Download a UCS backup to the local filesystem."""
+        raise NotImplementedError
+
+    def delete_ucs(self, filename="configbackup.ucs"):
+        """Delete a UCS backup from the remote device."""
+        raise NotImplementedError
+
+    # ==============================================================
+    # High Availability
+    # ==============================================================
+
+    def get_failover_status(self):
+        """
+        Retrieve device high-availability information.
+
+        Information includes:
+            - Whether failover is configured
+            - Current device failover state
+        """
+        raise NotImplementedError
+
+    # ==============================================================
+    # Certificate Management
+    # ==============================================================
+
+    def get_certificates(self):
+        """
+        Retrieve certificate metadata across accessible partitions.
+
+        Information includes:
+            - Certificate name and full path
+            - Issuer
+            - Expiration
+            - Serial number
+            - Key size
+            - Subject country
+            - Subject state
+            - Subject locality
+            - Subject organization
+            - Subject organizational unit
+            - Subject common name
+        """
+        raise NotImplementedError
