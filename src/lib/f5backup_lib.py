@@ -99,7 +99,7 @@ and inserts into DB.
       
       # Insert error status into DB
       try:
-         self.dbc.execute('''UPDATE JOBS SET ERRORS = $ERROR, DEVICE_W_ERRORS = ? 
+         self.dbc.execute('''UPDATE JOBS SET ERRORS = ?, DEVICE_W_ERRORS = ? 
                         WHERE ID = ?''', (self.error,' '.join(self.dev_errors),self.job_id) )
          self.db.commit()
       except:
