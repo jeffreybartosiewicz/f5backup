@@ -9,11 +9,10 @@ retrieval for F5Backup.
 """
 
 from urllib import response
-from cryptography import x509
-from cryptography.x509.oid import NameOID
 import json
 import requests
-
+import os
+from urllib.parse import quote
 
 class iControlREST:
     """Interface for communication with an F5 BIG-IP device."""
@@ -97,18 +96,31 @@ class iControlREST:
     def _get(self, endpoint, **kwargs):
         """Execute an HTTP GET request."""
         if not endpoint.startswith("/"): endpoint = f"/{endpoint}"
-        try:
-            return self._request("GET", endpoint, **kwargs)
-        except requests.exceptions.HTTPError as e:
-            if e.response.status_code == 401 and json.loads(e.response.text)['message'] == "X-F5-Auth-Token has expired.":
-                self.token = None
-                self.connect()
-                return self._get(endpoint, **kwargs)
-            status_code = e.response.status_code  # e.g., 401 or 407
-            reason = e.response.reason            # e.g., 'Unauthorized'
-            body = e.response.text                # Server's specific error message
-            print(f"HTTPError - Status Code: {status_code}, Reason: {reason}, Body: {body}")
-            raise RuntimeError(f"GET request failed: {e}") from e
+
+        for attempt in range(2):  # Retry once if token expires
+            try:
+                return self._request("GET", endpoint, **kwargs)
+            
+            except requests.exceptions.HTTPError as e:
+                response = e.response
+
+                try:
+                    message = response.json().get('message', '')
+                except Exception:
+                    message = ''
+
+                if (attempt == 0 and response.status_code == 401 and message == "X-F5-Auth-Token has expired."):
+                    self.token = None
+                    self.session.headers.pop("X-F5-Auth-Token", None)
+                    self.connect()
+
+                status_code = e.response.status_code  # e.g., 401 or 407
+                reason = e.response.reason            # e.g., 'Unauthorized'
+                body = e.response.text                # Server's specific error message
+                print(f"HTTPError - Status Code: {status_code}, Reason: {reason}, Body: {body}")
+                raise RuntimeError(f"GET request failed: {e}") from e
+
+        raise RuntimeError("GET request failed after retrying due to token expiration.")
 
 
     def _post(self, endpoint, **kwargs):
@@ -126,9 +138,73 @@ class iControlREST:
         """Retrieve a complete REST collection, including pagination."""
         raise NotImplementedError
 
-    def _download_file(self, endpoint, destination):
-        """Download a file using the F5 REST file-transfer mechanism."""
-        raise NotImplementedError
+    def _download_file(self, endpoint, destination, chunk_size=1048576):
+        start = 0
+        total_size = 0
+        temp_file = f"{destination}.part"
+
+        try:
+            with open(temp_file, "wb") as file:
+                while True:
+                    end = start + chunk_size - 1
+
+                    if total_size:
+                        end = min(end, total_size - 1)
+
+                    response = self._get(
+                        endpoint,
+                        headers={
+                            "Content-Type": "application/octet-stream",
+                            "Content-Range": f"{start}-{end}/{total_size}"
+                        }
+                    )
+
+                    # Parse the returned content range
+                    byte_range, file_size = response.headers["Content-Range"].split("/")
+                    range_start, range_end = map(int, byte_range.split("-"))
+                    file_size = int(file_size)
+
+                    # Validate the total file size
+                    if total_size and total_size != file_size:
+                        raise RuntimeError("Remote file size changed during download")
+
+                    total_size = file_size
+
+                    # Validate the returned range
+                    if (
+                        range_start != start
+                        or range_end < range_start
+                        or range_end > end
+                        or range_end >= total_size
+                    ):
+                        raise RuntimeError("Invalid content range received")
+
+                    # Validate the chunk size
+                    if len(response.content) != range_end - range_start + 1:
+                        raise RuntimeError("Incomplete file chunk received")
+
+                    file.write(response.content)
+
+                    # Determine the next starting offset
+                    start = range_end + 1
+
+                    if start == total_size:
+                        break
+
+            # Validate the completed file size
+            if os.path.getsize(temp_file) != total_size:
+                raise RuntimeError("Downloaded file size does not match remote file size")
+
+            os.replace(temp_file, destination)
+
+            return total_size
+
+        except Exception:
+            if os.path.exists(temp_file):
+                os.remove(temp_file)
+
+            raise
+
 
     # ==============================================================
     # Internal Helpers
@@ -148,16 +224,6 @@ class iControlREST:
             })
 
         return data
-
-    def _parse_dn(self, dn):
-        """Parse an X.509 distinguished name into a dictionary."""
-        return {
-            attr.rfc4514_attribute_name: attr.value
-            for attr in x509.Name.from_rfc4514_string(
-                dn,
-                attr_name_overrides={"emailAddress": NameOID.EMAIL_ADDRESS}
-            )
-        }
 
     # ==============================================================
     # System Information
@@ -253,13 +319,22 @@ class iControlREST:
     # UCS Backup Management
     # ==============================================================
 
-    def create_ucs(self, filename="configbackup.ucs"):
+    def create_ucs(self, filename="configbackup.ucs", timeout=600):
         """Create a full UCS configuration backup on the device."""
-        raise NotImplementedError
+
+        return self._post(
+            "/mgmt/tm/sys/ucs",
+            json={
+                "command": "save",
+                "name": filename
+            },
+            timeout=(self.timeout, timeout)
+        ).json()
 
     def download_ucs(self, destination, filename="configbackup.ucs"):
-        """Download a UCS backup to the local filesystem."""
-        raise NotImplementedError
+        endpoint = f"/mgmt/shared/file-transfer/ucs-downloads/{quote(filename, safe='')}"
+    
+        return self._download_file(endpoint, destination)
 
     def delete_ucs(self, filename="configbackup.ucs"):
         """Delete a UCS backup from the remote device."""
@@ -301,24 +376,4 @@ class iControlREST:
             - Subject common name
         """
 
-        certs = self._get("/mgmt/tm/sys/file/ssl-cert").json()["items"]
-        #Create list of certs for DB
-        certlist = []
-        for i in certs:
-            subject = self._parse_dn(i['subject'])
-            issuer = self._parse_dn(i['issuer'])
-            certlist.append(
-                (i['fullPath'], 
-                issuer['CN'] if 'CN' in issuer else '',
-                i['expirationDate'],
-                i['serialNumber'],
-                i['certificateKeySize'],
-                subject['C'] if 'C' in subject else '',
-                subject['ST'] if 'ST' in subject else '',
-                subject['L'] if 'L' in subject else '',
-                subject['O'] if 'O' in subject else '',
-                subject['OU'] if 'OU' in subject else '',
-                subject['CN'] if 'CN' in subject else '')
-            )
-
-        return certlist
+        return self._get("/mgmt/tm/sys/file/ssl-cert").json()["items"]
