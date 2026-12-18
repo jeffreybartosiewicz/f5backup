@@ -22,7 +22,7 @@
 import os
 import sys 
 import time
-import logsimple
+import lib.logsimple as logsimple
 import sqlite3 as sq
 import m2secret
 from lib.icontrol_rest import iControlREST

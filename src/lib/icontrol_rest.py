@@ -9,6 +9,7 @@ retrieval for F5Backup.
 """
 
 from urllib import response
+import urllib3
 import json
 import requests
 import os
@@ -29,6 +30,9 @@ class iControlREST:
         self.session.verify = self.verify_ssl
         self.token = None
 
+        if not verify_ssl:
+            urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+            
         try:
             self.connect()
         except Exception:
