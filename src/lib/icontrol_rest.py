@@ -9,7 +9,7 @@ retrieval for F5Backup.
 """
 
 from urllib import response
-
+import json
 import requests
 
 
@@ -98,6 +98,10 @@ class iControlREST:
         try:
             return self._request("GET", endpoint, **kwargs)
         except requests.exceptions.HTTPError as e:
+            if e.response.status_code == 401 and json.loads(e.response.text)['message'] == "X-F5-Auth-Token has expired.":
+                self.token = None
+                self.connect()
+                return self._get(endpoint, **kwargs)
             status_code = e.response.status_code  # e.g., 401 or 407
             reason = e.response.reason            # e.g., 'Unauthorized'
             body = e.response.text                # Server's specific error message
