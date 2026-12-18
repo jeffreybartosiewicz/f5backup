@@ -78,65 +78,61 @@ class iControlREST:
     # ==============================================================
 
     def _request(self, method, endpoint, **kwargs):
-        """Execute an HTTP request against the F5 device."""
-    
+        """Execute an HTTP request with automatic token renewal."""
+        if not endpoint.startswith("/"):
+            endpoint = f"/{endpoint}"
+
         url = f"{self.base_url}{endpoint}"
-    
         kwargs.setdefault("timeout", self.timeout)
-    
-        response = self.session.request(
-            method=method,
-            url=url,
-            **kwargs
-        )
 
-        response.raise_for_status()
-        return response
-
-    def _get(self, endpoint, **kwargs):
-        """Execute an HTTP GET request."""
-        if not endpoint.startswith("/"): endpoint = f"/{endpoint}"
-
-        for attempt in range(2):  # Retry once if token expires
+        for attempt in range(2):
             try:
-                return self._request("GET", endpoint, **kwargs)
-            
+                response = self.session.request(method, url, **kwargs)
+                response.raise_for_status()
+                return response
+
             except requests.exceptions.HTTPError as e:
                 response = e.response
 
                 try:
-                    message = response.json().get('message', '')
-                except Exception:
-                    message = ''
+                    message = response.json().get("message", "")
+                except ValueError:
+                    message = ""
 
-                if (attempt == 0 and response.status_code == 401 and message == "X-F5-Auth-Token has expired."):
+                if (
+                    attempt == 0
+                    and endpoint != "/mgmt/shared/authn/login"
+                    and response.status_code == 401
+                    and message == "X-F5-Auth-Token has expired."
+                ):
+                    response.close()
                     self.token = None
                     self.session.headers.pop("X-F5-Auth-Token", None)
                     self.connect()
+                    continue
 
-                status_code = e.response.status_code  # e.g., 401 or 407
-                reason = e.response.reason            # e.g., 'Unauthorized'
-                body = e.response.text                # Server's specific error message
-                print(f"HTTPError - Status Code: {status_code}, Reason: {reason}, Body: {body}")
-                raise RuntimeError(f"GET request failed: {e}") from e
+                print(
+                    f"HTTPError - Status Code: {response.status_code}, "
+                    f"Reason: {response.reason}, "
+                    f"Body: {response.text}"
+                )
 
-        raise RuntimeError("GET request failed after retrying due to token expiration.")
+                raise RuntimeError(f"{method} request failed: {e}") from e
+        
+    def _get(self, endpoint, **kwargs):
+        """Execute an HTTP GET request."""
+        return self._request("GET", endpoint, **kwargs)
 
 
     def _post(self, endpoint, **kwargs):
         """Execute an HTTP POST request."""
-        if not endpoint.startswith("/"): endpoint = f"/{endpoint}"
         return self._request("POST", endpoint, **kwargs)
 
 
     def _delete(self, endpoint, **kwargs):
         """Execute an HTTP DELETE request."""
-        if not endpoint.startswith("/"): endpoint = f"/{endpoint}"
         return self._request("DELETE", endpoint, **kwargs)
 
-    def _get_collection(self, endpoint, **kwargs):
-        """Retrieve a complete REST collection, including pagination."""
-        raise NotImplementedError
 
     def _download_file(self, endpoint, destination, chunk_size=1048576):
         start = 0
@@ -333,7 +329,7 @@ class iControlREST:
 
     def download_ucs(self, destination, filename="configbackup.ucs"):
         endpoint = f"/mgmt/shared/file-transfer/ucs-downloads/{quote(filename, safe='')}"
-    
+
         return self._download_file(endpoint, destination)
 
     def delete_ucs(self, filename="configbackup.ucs"):
