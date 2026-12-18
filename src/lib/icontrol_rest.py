@@ -9,6 +9,7 @@ retrieval for F5Backup.
 """
 
 from urllib import response
+from cryptography import x509
 import json
 import requests
 
@@ -257,15 +258,15 @@ class iControlREST:
     # High Availability
     # ==============================================================
 
-    def get_failover_status(self):
-        """
-        Retrieve device high-availability information.
+    #def get_failover_status(self):
+    #    """
+    #    Retrieve device high-availability information.
 
-        Information includes:
-            - Whether failover is configured
-            - Current device failover state
-        """
-        raise NotImplementedError
+    #    Information includes:
+    #        - Whether failover is configured
+    #        - Current device failover state
+    #    """
+    #    raise NotImplementedError
 
     # ==============================================================
     # Certificate Management
@@ -288,4 +289,26 @@ class iControlREST:
             - Subject organizational unit
             - Subject common name
         """
-        raise NotImplementedError
+
+        certs = self._get("/mgmt/tm/sys/file/ssl-cert").json()["items"]
+        #Create list of certs for DB
+        certlist = []
+        for i in certs:
+            subject = self._parse_dn(i['subject'])
+            issuer = self._parse_dn(i['issuer'])
+            certlist.append(
+                (dev_id,
+                i['fullPath'], 
+                issuer['CN'],
+                i['expirationDate'],
+                i['serialNumber'],
+                i['certificateKeySize'],
+                subject['C'],
+                subject['ST'],
+                subject['L'],
+                subject['O'],
+                subject['OU'],
+                subject['CN'])
+            )
+
+        return certlist
