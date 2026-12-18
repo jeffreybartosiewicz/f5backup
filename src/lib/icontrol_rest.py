@@ -148,6 +148,16 @@ class iControlREST:
 
         return data
 
+    def _parse_dn(self, dn):
+        """Parse an X.509 distinguished name into a dictionary."""
+        return {
+            attr.rfc4514_attribute_name: attr.value
+            for attr in x509.Name.from_rfc4514_string(
+                dn,
+                attr_name_overrides={"emailAddress": NameOID.EMAIL_ADDRESS}
+            )
+        }
+
     # ==============================================================
     # System Information
     # ==============================================================
@@ -297,8 +307,7 @@ class iControlREST:
             subject = self._parse_dn(i['subject'])
             issuer = self._parse_dn(i['issuer'])
             certlist.append(
-                (dev_id,
-                i['fullPath'], 
+                (i['fullPath'], 
                 issuer['CN'],
                 i['expirationDate'],
                 i['serialNumber'],
