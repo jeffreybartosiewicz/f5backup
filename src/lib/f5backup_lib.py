@@ -262,7 +262,7 @@ class _JobFunctions(object):
 #*************************************************************************
 # MAIN 
 #*************************************************************************
-def main():
+def main(args={}):
    date = time.strftime('%Y-%m-%d',time.localtime()) 
    
    # Open new log file. Quit if permission denied.
@@ -328,8 +328,15 @@ def main():
    backup_config = dict(dbc.fetchall())
    
    # Get list of devices
-   log.debug('Getting list of devices.')
-   dbc.execute("SELECT ID,NAME,IP,CID_TIME FROM DEVICES")
+   if args.device:
+      device_name = args.device.split(',')[0]
+      log.debug('Getting Device %s, from DB.', device_name)
+      dbc.execute("SELECT ID,NAME,IP,CID_TIME FROM DEVICES WHERE NAME = ?", (device_name,))
+   else:
+      log.debug('Getting list of devices.')
+      dbc.execute("SELECT ID,NAME,IP,CID_TIME FROM DEVICES")
+#   log.debug('Getting list of devices.')
+#   dbc.execute("SELECT ID,NAME,IP,CID_TIME FROM DEVICES")
 #  dbc.execute("SELECT ID,NAME,IP,CID_TIME FROM DEVICES WHERE ENABLED = 1")
    devices = [ {'id' : idn, 'name' : name, 'ip' : ip, 'cid': cid} for idn, name, ip, cid in dbc.fetchall() ]
    

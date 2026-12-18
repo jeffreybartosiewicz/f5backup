@@ -177,7 +177,7 @@ def run_backup(logger: logging.Logger) -> None:
     logger.info("Starting F5 backup job")
 
     try:
-        f5backup_lib.main()
+        f5backup_lib.main(args)
     except f5backup_lib.BackupError as exc:
         raise BackupError(f"F5 backup job failed: {exc}") from exc
 
@@ -213,6 +213,11 @@ def main(args) -> int:
             run_backup(logger)
             return 0
 
+        if args.device:
+            logger.debug("Device specified: %s, Running Backup Now", args.device)
+            run_backup(logger)
+            return 0
+
         if not is_backup_time():
             logger.debug("It is not the configured backup time")
             return 0
@@ -231,5 +236,6 @@ def main(args) -> int:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--force", "-f",action="store_true",help="run backup now")
+    parser.add_argument("--device", "-d", help="Specify the device to backup")
     args = parser.parse_args()
     sys.exit(main(args))
