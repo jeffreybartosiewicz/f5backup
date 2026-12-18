@@ -115,13 +115,32 @@ class iControlREST:
         raise NotImplementedError
 
     # ==============================================================
+    # Internal Helpers
+    # ==============================================================
+
+    def _parse_stats(self, entries):
+        """Extract description fields from nested F5 statistics."""
+
+        data = {}
+
+        for item in entries.values():
+            inner_entries = item.get("nestedStats", {}).get("entries", {})
+
+            data.update({
+                key: val.get("description")
+                for key, val in inner_entries.items()
+            })
+
+        return data
+
+    # ==============================================================
     # System Information
     # ==============================================================
 
     def get_system_info(self):
         """
         Retrieve device hardware and software information.
-
+    
         Information includes:
             - Model / Platform
             - Hostname
@@ -131,8 +150,66 @@ class iControlREST:
             - Build
             - Installation Volume
         """
-        raise NotImplementedError
-
+    
+        # Retrieve software version information
+        version_entries = self._get(
+            "/mgmt/tm/sys/version"
+        ).json().get("entries", {})
+    
+        version_data = self._parse_stats(version_entries)
+    
+        # Retrieve hardware information
+        hardware_entries = self._get(
+            "/mgmt/tm/sys/hardware"
+        ).json().get("entries", {})
+    
+        sys_info_entries = (
+            hardware_entries
+            .get("https://localhost/mgmt/tm/sys/hardware/system-info", {})
+            .get("nestedStats", {})
+            .get("entries", {})
+        )
+    
+        platform_entries = (
+            hardware_entries
+            .get("https://localhost/mgmt/tm/sys/hardware/platform", {})
+            .get("nestedStats", {})
+            .get("entries", {})
+        )
+    
+        sys_info_data = self._parse_stats(sys_info_entries)
+        platform_data = self._parse_stats(platform_entries)
+    
+        # Retrieve active installation volume
+        volume_data = self._get(
+            "/mgmt/tm/sys/software/volume"
+        ).json()
+    
+        partition = next(
+            (
+                item.get("name")
+                for item in volume_data.get("items", [])
+                if item.get("active")
+            ),
+            None
+        )
+    
+        # Retrieve global system settings
+        settings_data = self._get(
+            "/mgmt/tm/sys/global-settings"
+        ).json()
+    
+        # Return normalized system information
+        return {
+            "version": version_data.get("Version"),
+            "build": version_data.get("Build"),
+            "model": sys_info_data.get("platform"),
+            "hostname": settings_data.get("hostname"),
+            "type": platform_data.get("marketingName"),
+            "serial": sys_info_data.get("bigipChassisSerialNum"),
+            "partition": partition
+        }
+    
     # ==============================================================
     # Configuration Change Tracking
     # ==============================================================
