@@ -10,6 +10,7 @@ retrieval for F5Backup.
 
 from urllib import response
 from cryptography import x509
+from cryptography.x509.oid import NameOID
 import json
 import requests
 
@@ -308,16 +309,16 @@ class iControlREST:
             issuer = self._parse_dn(i['issuer'])
             certlist.append(
                 (i['fullPath'], 
-                issuer['CN'],
+                issuer['CN'] if 'CN' in issuer else '',
                 i['expirationDate'],
                 i['serialNumber'],
                 i['certificateKeySize'],
-                subject['C'],
-                subject['ST'],
-                subject['L'],
-                subject['O'],
-                subject['OU'],
-                subject['CN'])
+                subject['C'] if 'C' in subject else '',
+                subject['ST'] if 'ST' in subject else '',
+                subject['L'] if 'L' in subject else '',
+                subject['O'] if 'O' in subject else '',
+                subject['OU'] if 'OU' in subject else '',
+                subject['CN'] if 'CN' in subject else '')
             )
 
         return certlist
