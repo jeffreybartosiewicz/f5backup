@@ -6,17 +6,16 @@ import sys
 import time
 import traceback
 import argparse
+import lib.f5backup_lib as f5backup_lib
+import lib.cert_rec as cert_rec
+import lib.certmail as certmail
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_FILE = BASE_DIR / "db" / "main.db"
 LOG_FILE = BASE_DIR / "log" / "backupd.log"
 
-sys.path.append('%s/lib' % sys.path[0])
-import f5backup_lib
-import cert_rec
-import certmail
-
+#sys.path.append('%s/lib' % sys.path[0])
 
 class BackupError(RuntimeError):
     """Raised when the scheduled backup process cannot complete."""

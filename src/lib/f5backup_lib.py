@@ -24,8 +24,10 @@ import sys
 import time
 import logsimple
 import sqlite3 as sq
-import bigsuds
 import m2secret
+from lib.icontrol_rest import iControlREST
+from cryptography import x509
+from cryptography.x509.oid import NameOID
 
 # Add f5backup lib folder to sys.path
 BASE_DIR=sys.path[0] 
@@ -43,8 +45,8 @@ class BackupError(Exception):
 
 class _JobFunctions(object):
    '''
-This class contains all of the functions for the backup program 
-that need access to the shared objects.
+   This class contains all of the functions for the backup program 
+   that need access to the shared objects.
    '''
    def __init__(self,v_log,v_db,v_dbc,v_date):
       self.error = 0
@@ -56,9 +58,9 @@ that need access to the shared objects.
 
    def jobid(self):
       '''
-jobid() - Create or clear job ID in DB
-          and sets attr self.jobid
-Returns - int of job ID
+      jobid() - Create or clear job ID in DB
+      and sets attr self.jobid
+      Returns - int of job ID
       '''
       # Check for job on same date
       self.dbc.execute("SELECT ID FROM JOBS WHERE DATE = ?", (self.date,))
@@ -88,9 +90,9 @@ Returns - int of job ID
    
    def add_error(self,device = ''):
       '''
-This function increments the error counter for the job,
-appends the device IDs to a list if one device has an issue
-and inserts into DB.
+      This function increments the error counter for the job,
+      appends the device IDs to a list if one device has an issue
+      and inserts into DB.
       '''
       self.error += 1
       #If device error add to list
@@ -108,9 +110,9 @@ and inserts into DB.
    
    def getcreds(self,key):
       '''
-getcreds(key) - Gets user credentials from DB 
-args - key: encryption key used by m2secret 
-Return - dict of creds
+      getcreds(key) - Gets user credentials from DB 
+      args - key: encryption key used by m2secret 
+      Return - dict of creds
       '''
       # Get user and encypted pass from DB, convert to dict of str types
       self.dbc.execute("SELECT NAME,PASS FROM BACKUP_USER")
@@ -121,13 +123,12 @@ Return - dict of creds
       secret.deserialize(raw_creds['passwd'])
       return { 'name' : raw_creds['name'], 'passwd' : secret.decrypt(key).decode('utf-8') }
    
-   def dev_info(self,obj,dev_id):
+   def dev_info(self,F5_obj,dev_id):
       '''
-dev_info(bigsuds_obj,dev_id) - gets bigip info 
- from device and inserts into DB
+      F5_obj.get_system_info() - gets bigip info 
+      from device and inserts into DB
       '''
-      dinfo = device_info(obj)
-      dinfo.update(active_image(obj))
+      dinfo = F5_obj.get_system_info()
       self.dbc.execute('''UPDATE DEVICES SET VERSION = ?,
                BUILD = ?,
                MODEL = ?,
@@ -147,50 +148,43 @@ dev_info(bigsuds_obj,dev_id) - gets bigip info
             )
       self.db.commit() 
    
-   def get_certs(self,obj,dev_id):
+   def get_certs(self,F5_obj,dev_id):
       '''
-get_certs(bigsuds_obj,dev_id) - gets cert info 
-  from device and inserts into DB   
+      get_certs(F5_obj,dev_id) - gets cert info 
+      from device and inserts into DB   
       '''
-      ha_pair = obj.System.Failover.is_redundant()
-      standby = obj.System.Failover.get_failover_state()
-      # Is device stand alone or active device?
-      if not ha_pair or standby == 'FAILOVER_STATE_ACTIVE':
-         self.log.debug('Device is standalone or active unit. Downloading cert info.')
-         
-         # Get certs from device
-         certs = obj.Management.KeyCertificate.get_certificate_list("MANAGEMENT_MODE_DEFAULT")
+      # Get certs from device
+      certs = F5_obj.get_certificates()
+      #Create list of certs for DB
+      certlist = []
+      for i in certs:
+         subject = self._parse_dn(i['subject'])
+         issuer = self._parse_dn(i['issuer'])
+         certlist.append(
+            (dev_id,
+            i['fullPath'], 
+            issuer['CN'] if 'CN' in issuer else '',
+            i['expirationDate'],
+            i['serialNumber'],
+            i['certificateKeySize'],
+            subject['C'] if 'C' in subject else '',
+            subject['ST'] if 'ST' in subject else '',
+            subject['L'] if 'L' in subject else '',
+            subject['O'] if 'O' in subject else '',
+            subject['OU'] if 'OU' in subject else '',
+            subject['CN'] if 'CN' in subject else '')
+         )
 
-         #Create list of certs for DB
-         certlist = []
-         for i in certs:
-            certlist.append(
-               (dev_id,
-               i['certificate']['cert_info']['id'], 
-               i['certificate']['issuer']['organization_name'],
-               i['certificate']['expiration_date'],
-               i['certificate']['serial_number'],
-               i['certificate']['bit_length'],
-               i['certificate']['subject']['country_name'],
-               i['certificate']['subject']['state_name'],
-               i['certificate']['subject']['locality_name'],
-               i['certificate']['subject']['organization_name'],
-               i['certificate']['subject']['division_name'],
-               i['certificate']['subject']['common_name'])
-            )
-
-         # Insert list into DB
-         self.dbc.executemany( '''INSERT INTO CERTS_TEMP ('DEVICE',
-         'NAME','ISSUER','EXPIRE','SN','KEY','SUB_C',
-         'SUB_S','SUB_L','SUB_O','SUB_OU','SUB_CN') 
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?)''', certlist)
-         self.db.commit()
-      else:
-         self.log.debug('Device is not standalone or active unit. Skipping cert info download.')
+      # Insert list into DB
+      self.dbc.executemany( '''INSERT INTO CERTS_TEMP ('DEVICE',
+      'NAME','ISSUER','EXPIRE','SN','KEY','SUB_C',
+      'SUB_S','SUB_L','SUB_O','SUB_OU','SUB_CN') 
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)''', certlist)
+      self.db.commit()
    
    def ucs_db(self,device_dict):
       '''
-ucs_db(device_dict) - Put ucs file names into DB
+      ucs_db(device_dict) - Put ucs file names into DB
       '''
       # Clear DB entries
       self.dbc.execute("DELETE FROM ARCHIVE")
@@ -208,15 +202,14 @@ ucs_db(device_dict) - Put ucs file names into DB
                         dev['name']),ucs) for ucs in ucslist])
       
       # insert file info into DB
-      self.dbc.executemany('''INSERT INTO ARCHIVE ('DEVICE','DIR','FILE') 
-                            VALUES (?,?,?);''', file_list)
+      self.dbc.executemany('''INSERT INTO ARCHIVE ('DEVICE','DIR','FILE') VALUES (?,?,?);''', file_list)
       self.db.commit()
    
    
    def clean_jobdb(self,num):
       '''
-clean_logdb() - Deletes old job info from
-  BD as set by LOG_ARCHIVE_SIZE setting 
+      clean_logdb() - Deletes old job info from
+      BD as set by LOG_ARCHIVE_SIZE setting 
       '''
       self.dbc.execute('SELECT ID FROM JOBS')
       jobs = [ idn[0] for idn in self.dbc.fetchall() ]
@@ -227,8 +220,8 @@ clean_logdb() - Deletes old job info from
    
    def clean_archive(self,num):
       '''
-   clean_archive() - Deletes old UCS files as
-     set by UCS_ARCHIVE_SIZE setting   
+      clean_archive() - Deletes old UCS files as
+      set by UCS_ARCHIVE_SIZE setting   
       '''
       dev_folders = os.listdir(sys.path[0] + '/devices')
       for folder in dev_folders:
@@ -245,8 +238,8 @@ clean_logdb() - Deletes old job info from
    
    def clean_logs(self,num):
       '''
-   clean_logs() - Deletes old log files as
-     set by LOG_ARCHIVE_SIZE setting
+      clean_logs() - Deletes old log files as
+      set by LOG_ARCHIVE_SIZE setting
       '''
       # Get list of files, match only log files, reverse sort
       logs = os.listdir('%s/log/' % sys.path[0])
@@ -255,6 +248,16 @@ clean_logdb() - Deletes old job info from
       for lfile in logs[ num: ]:
          self.log.info('Deleting log file: %s' % lfile)
          os.remove('%s/log/%s' % (sys.path[0],lfile))
+
+   def _parse_dn(self, dn):
+      """Parse an X.509 distinguished name into a dictionary."""
+      return {
+         attr.rfc4514_attribute_name: attr.value
+         for attr in x509.Name.from_rfc4514_string(
+            dn,
+            attr_name_overrides={"emailAddress": NameOID.EMAIL_ADDRESS}
+         )
+      }
 
 #*************************************************************************
 # MAIN 
@@ -364,7 +367,7 @@ def main():
          if e.errno != 17: 
             log.error('Cannot create device archive folder for %s - %s. Skipping to next device' % 
                                                                                        (dev['name'],
-                                                                                        e) 
+                                                                                       e) 
                                                                                        )
             job.add_error(str(dev['id']))
             continue
@@ -375,12 +378,12 @@ def main():
       ip = dev['name'] if dev['ip'] == 'NULL' else dev['ip']
       
       # create connection object
-      b = bigsuds.BIGIP(hostname = ip, username = creds['name'], password = creds['passwd'],timeout=BsTimeout) 
+      F5 = iControlREST(host=ip, username=creds['name'], password=creds['passwd'], verify_ssl=False, timeout=BsTimeout)
 
       # Get device info
       log.debug('Getting device info for %s.' % dev['name'])
       try:
-         job.dev_info(b,dev['id'])
+         job.dev_info(F5,dev['id'])
       except:
          e = sys.exc_info()[1]
          log.error('Unable to connect to %s - %s' % (dev['name'],e) )
@@ -390,7 +393,7 @@ def main():
       # Get CID from device
       log.debug('Getting CID from device %s.' % dev['name'])
       try:
-         cid = int(b.Management.DBVariable.query(['Configsync.LocalConfigTime'])[0]['value'])
+         cid = F5.get_config_change_id()
       except:
          e = sys.exc_info()[1]
          log.error('Unable to connect to %s - %s' % (dev['name'],e) )
@@ -404,7 +407,7 @@ def main():
          # Make device create UCS file, 
          try:
             log.info('CID times do not match for %s. Old - %d, New - %d. Creating new backup file.' % (dev['name'],dev['cid'],cid))
-            b.System.ConfigSync.save_configuration(filename = 'configbackup.ucs',save_flag = 'SAVE_FULL')
+            F5.create_ucs(filename='configbackup.ucs')
          except:
             e = sys.exc_info()[1]
             log.error('Create file failed for %s - %s' % (dev['name'],e) )
@@ -414,10 +417,10 @@ def main():
          # Download UCS file, Disconnect session, Write new cid time to DB
          try:
             log.debug('UCS File Created, Downloading...')
-            dbytes = file_download(log,
-               b,'/var/local/ucs/configbackup.ucs',
-               '%s/devices/%s/%s-%s-backup.ucs' % (sys.path[0], 
-               dev['name'],date,dev['name']) ,65535
+            dbytes = F5.download_ucs(
+               filename='configbackup.ucs',
+               destination='%s/devices/%s/%s-%s-backup.ucs' % (sys.path[0], 
+                              dev['name'],date,dev['name'])
             )
             log.info('Downloaded UCS file for %s - %d bytes.' % (dev['name'],dbytes))
             db.execute('''UPDATE DEVICES SET CID_TIME = ?, 
@@ -432,7 +435,7 @@ def main():
       # Get cert info 
       log.debug('Getting cert info for %s.' % dev['name'])
       try:
-         job.get_certs(b,dev['id'])
+         job.get_certs(F5,dev['id'])
       except:
          e = sys.exc_info()[1]
          log.error('Get certs failed for %s - %s' % (dev['name'],e) )
