@@ -332,6 +332,7 @@ def main(args={}):
       device_name = args.device.split(',')[0]
       log.debug('Getting Device %s, from DB.', device_name)
       dbc.execute("SELECT ID,NAME,IP,CID_TIME FROM DEVICES WHERE NAME = ?", (device_name,))
+
    else:
       log.debug('Getting list of devices.')
       dbc.execute("SELECT ID,NAME,IP,CID_TIME FROM DEVICES")
@@ -339,6 +340,11 @@ def main(args={}):
 #   dbc.execute("SELECT ID,NAME,IP,CID_TIME FROM DEVICES")
 #  dbc.execute("SELECT ID,NAME,IP,CID_TIME FROM DEVICES WHERE ENABLED = 1")
    devices = [ {'id' : idn, 'name' : name, 'ip' : ip, 'cid': cid} for idn, name, ip, cid in dbc.fetchall() ]
+
+   if not devices:
+      log.critical('No devices found to backup.')
+      log.close()
+      raise BackupError('No devices found to backup.')
    
    # Delete all certs from DB
    log.debug('Deleting all certs from temp DB table.')
