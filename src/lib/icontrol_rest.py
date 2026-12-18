@@ -94,16 +94,26 @@ class iControlREST:
 
     def _get(self, endpoint, **kwargs):
         """Execute an HTTP GET request."""
-        return self._request("GET", endpoint, **kwargs)
+        if not endpoint.startswith("/"): endpoint = f"/{endpoint}"
+        try:
+            return self._request("GET", endpoint, **kwargs)
+        except requests.exceptions.HTTPError as e:
+            status_code = e.response.status_code  # e.g., 401 or 407
+            reason = e.response.reason            # e.g., 'Unauthorized'
+            body = e.response.text                # Server's specific error message
+            print(f"HTTPError - Status Code: {status_code}, Reason: {reason}, Body: {body}")
+            raise RuntimeError(f"GET request failed: {e}") from e
 
 
     def _post(self, endpoint, **kwargs):
         """Execute an HTTP POST request."""
+        if not endpoint.startswith("/"): endpoint = f"/{endpoint}"
         return self._request("POST", endpoint, **kwargs)
 
 
     def _delete(self, endpoint, **kwargs):
         """Execute an HTTP DELETE request."""
+        if not endpoint.startswith("/"): endpoint = f"/{endpoint}"
         return self._request("DELETE", endpoint, **kwargs)
 
     def _get_collection(self, endpoint, **kwargs):
@@ -140,7 +150,7 @@ class iControlREST:
     def get_system_info(self):
         """
         Retrieve device hardware and software information.
-    
+
         Information includes:
             - Model / Platform
             - Hostname
@@ -150,41 +160,41 @@ class iControlREST:
             - Build
             - Installation Volume
         """
-    
+
         # Retrieve software version information
         version_entries = self._get(
             "/mgmt/tm/sys/version"
         ).json().get("entries", {})
-    
+
         version_data = self._parse_stats(version_entries)
-    
+
         # Retrieve hardware information
         hardware_entries = self._get(
             "/mgmt/tm/sys/hardware"
         ).json().get("entries", {})
-    
+
         sys_info_entries = (
             hardware_entries
             .get("https://localhost/mgmt/tm/sys/hardware/system-info", {})
             .get("nestedStats", {})
             .get("entries", {})
         )
-    
+
         platform_entries = (
             hardware_entries
             .get("https://localhost/mgmt/tm/sys/hardware/platform", {})
             .get("nestedStats", {})
             .get("entries", {})
         )
-    
+
         sys_info_data = self._parse_stats(sys_info_entries)
         platform_data = self._parse_stats(platform_entries)
-    
+
         # Retrieve active installation volume
         volume_data = self._get(
             "/mgmt/tm/sys/software/volume"
         ).json()
-    
+
         partition = next(
             (
                 item.get("name")
@@ -193,12 +203,12 @@ class iControlREST:
             ),
             None
         )
-    
+
         # Retrieve global system settings
         settings_data = self._get(
             "/mgmt/tm/sys/global-settings"
         ).json()
-    
+
         # Return normalized system information
         return {
             "version": version_data.get("Version"),
@@ -209,7 +219,7 @@ class iControlREST:
             "serial": sys_info_data.get("bigipChassisSerialNum"),
             "partition": partition
         }
-    
+
     # ==============================================================
     # Configuration Change Tracking
     # ==============================================================
@@ -221,8 +231,8 @@ class iControlREST:
         Intended to replace the legacy SOAP API call for
         Configsync.LocalConfigTime.
         """
-        raise NotImplementedError
-
+        return int(self._get("/mgmt/tm/sys/db/configsync.localconfigtime").json()["value"])
+    
     # ==============================================================
     # UCS Backup Management
     # ==============================================================
