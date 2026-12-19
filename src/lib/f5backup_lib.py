@@ -252,7 +252,7 @@ class _JobFunctions(object):
 #*************************************************************************
 def main(args={}, log: logsimple.LogSimple | None = None):
    date = time.strftime('%Y-%m-%d',time.localtime()) 
-
+   inlog = True if log is not None else False
    # Open new log file. Quit if permission denied.
    if log is None:
       try:
@@ -280,14 +280,14 @@ def main(args={}, log: logsimple.LogSimple | None = None):
 
    
    dbc = db.cursor()
-   
-   # Get log level from DB and reset in logging object
-   log.info('Set log level from DB')
-   dbc.execute("SELECT LEVEL FROM LOGGING WHERE NAME = 'BACKUPJOB'")
-   loglevel = str(dbc.fetchone()[0])
-#   loglevel = 'DEBUG'
-   log.setlevel( loglevel )
-   log.info('Log Level set to %s.' % loglevel )
+
+   if not inlog:
+      # Get log level from DB and reset in logging object
+      log.info('Set log level from DB')
+      dbc.execute("SELECT LEVEL FROM LOGGING WHERE NAME = 'BACKUPJOB'")
+      loglevel = str(dbc.fetchone()[0])
+      log.setlevel( loglevel )
+      log.info('Log Level set to %s.' % loglevel )
 
    # Create job object
    job = _JobFunctions(log,db,dbc,date)
@@ -496,5 +496,7 @@ def main(args={}, log: logsimple.LogSimple | None = None):
    log.info('Backup job completed.')
    
    # Clear objects
-   log.close()
-   del log,job,date,dbc,db
+   if not inlog:
+      log.close()
+      del log
+   del job,date,dbc,db
