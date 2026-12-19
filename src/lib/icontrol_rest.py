@@ -32,7 +32,7 @@ class iControlREST:
 
         if not verify_ssl:
             urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-            
+
         try:
             self.connect()
         except Exception:
@@ -376,4 +376,26 @@ class iControlREST:
             - Subject common name
         """
 
-        return self._get("/mgmt/tm/sys/file/ssl-cert").json()["items"]
+        file_certs = self._get("/mgmt/tm/sys/file/ssl-cert").json()["items"]
+        crypto_certs = self._get("/mgmt/tm/sys/crypto/cert").json()["items"]
+
+        crypto_lookup = {
+            cert["fullPath"]: cert for cert in crypto_certs
+        }
+
+        for cert in file_certs:
+            crypto = crypto_lookup.get(cert["fullPath"], {})
+
+            cert.update({
+                "country": crypto.get("country", ""),
+                "state": crypto.get("state", ""),
+                "city": crypto.get("city", ""),
+                "organization": crypto.get("organization", ""),
+                "ou": crypto.get("ou", ""),
+                "commonName": crypto.get("commonName", ""),
+                "emailAddress": crypto.get("emailAddress", "")
+            })
+
+        return file_certs
+
+        return self._get("/mgmt/tm/sys/crypto/cert").json()["items"]

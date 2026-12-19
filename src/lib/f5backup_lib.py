@@ -158,22 +158,20 @@ class _JobFunctions(object):
       #Create list of certs for DB
       certlist = []
       for i in certs:
-         subject = self._parse_dn(i['subject'])
-         issuer = self._parse_dn(i['issuer'])
          certlist.append(
             (dev_id,
             i['fullPath'], 
-            issuer['CN'] if 'CN' in issuer else '',
+            i['commonName'],
             i['expirationDate'],
             i['serialNumber'],
             i['certificateKeySize'],
-            subject['C'] if 'C' in subject else '',
-            subject['ST'] if 'ST' in subject else '',
-            subject['L'] if 'L' in subject else '',
-            subject['O'] if 'O' in subject else '',
-            subject['OU'] if 'OU' in subject else '',
-            subject['CN'] if 'CN' in subject else '')
-         )
+            i['country'],
+            i['state'],
+            i['city'],
+            i['organization'],
+            i['ou'],
+            i['commonName']
+         ))
 
       # Insert list into DB
       self.dbc.executemany( '''INSERT INTO CERTS_TEMP ('DEVICE',
@@ -248,16 +246,6 @@ class _JobFunctions(object):
       for lfile in logs[ num: ]:
          self.log.info('Deleting log file: %s' % lfile)
          os.remove('%s/log/%s' % (sys.path[0],lfile))
-
-   def _parse_dn(self, dn):
-      """Parse an X.509 distinguished name into a dictionary."""
-      return {
-         attr.rfc4514_attribute_name: attr.value
-         for attr in x509.Name.from_rfc4514_string(
-            dn,
-            attr_name_overrides={"emailAddress": NameOID.EMAIL_ADDRESS}
-         )
-      }
 
 #*************************************************************************
 # MAIN 
