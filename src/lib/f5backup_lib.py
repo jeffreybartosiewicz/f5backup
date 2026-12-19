@@ -316,18 +316,20 @@ def main(args={}, log: logsimple.LogSimple | None = None):
    backup_config = dict(dbc.fetchall())
    
    # Get list of devices
+   devices = []
    if args.device:
-      device_name = args.device.split(',')[0]
-      log.debug(f'Getting Device {device_name}, from DB.', )
-      dbc.execute("SELECT ID,NAME,IP,CID_TIME FROM DEVICES WHERE NAME = ?", (device_name,))
-
+      log.debug('Getting entered Device(s) from DB.')
+      for device_name in dict.fromkeys(args.device):
+         dbc.execute("SELECT ID,NAME,IP,CID_TIME FROM DEVICES WHERE NAME = ?",(device_name,))
+         row = dbc.fetchone()
+         if row is None:
+            log.warning(f'Device {device_name} not found in DB.')
+            continue
+         devices.append({'id': row[0], 'name': row[1], 'ip': row[2], 'cid': row[3]})   
    else:
       log.debug('Getting list of devices.')
       dbc.execute("SELECT ID,NAME,IP,CID_TIME FROM DEVICES")
-#   log.debug('Getting list of devices.')
-#   dbc.execute("SELECT ID,NAME,IP,CID_TIME FROM DEVICES")
-#  dbc.execute("SELECT ID,NAME,IP,CID_TIME FROM DEVICES WHERE ENABLED = 1")
-   devices = [ {'id' : idn, 'name' : name, 'ip' : ip, 'cid': cid} for idn, name, ip, cid in dbc.fetchall() ]
+      devices = [ {'id' : idn, 'name' : name, 'ip' : ip, 'cid': cid} for idn, name, ip, cid in dbc.fetchall() ]
 
    if not devices:
       log.critical('No devices found to backup.')

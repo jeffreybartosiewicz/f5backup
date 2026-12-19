@@ -254,7 +254,7 @@ def main(args) -> int:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--force", "-f",action="store_true",help="run backup now")
-    parser.add_argument("--device", "-d", help="Specify the device to backup")
+    parser.add_argument("--force", "-f", action="store_true", help="run backup now")
+    parser.add_argument("--device", "-d", nargs='+', help="Specify the device to backup")
     args = parser.parse_args()
     sys.exit(main(args))
