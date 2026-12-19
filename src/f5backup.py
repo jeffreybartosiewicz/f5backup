@@ -186,6 +186,7 @@ def run_backup() -> None:
         print("logfile: ",logfile)
         log = logsimple.LogSimple(logfile,max_files=5)
         log.setlevel('DEBUG')
+        log.info('---------- Starting backup job. ----------')
     except:
         e = sys.exc_info()[1]
         raise BackupError('Unable to open logfile %s' % e)

@@ -261,12 +261,11 @@ def main(args={}, log: logsimple.LogSimple | None = None):
          print("logfile: ",logfile)
          log = logsimple.LogSimple(logfile,max_files=5)
          log.setlevel('DEBUG')
+         log.info('---------- Starting backup job. ----------')
       except:
          e = sys.exc_info()[1]
          raise BackupError('Unable to open logfile %s' % e)
    
-   log.info('---------- Starting backup job. ----------')
-
    # Connect to DB
    try:
       db = sq.connect(sys.path[0] + '/db/main.db')
