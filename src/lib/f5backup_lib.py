@@ -250,22 +250,23 @@ class _JobFunctions(object):
 #*************************************************************************
 # MAIN 
 #*************************************************************************
-def main(args={}):
+def main(args={}, log: logsimple.LogSimple | None = None):
    date = time.strftime('%Y-%m-%d',time.localtime()) 
-   
+
    # Open new log file. Quit if permission denied.
-   try:
-      logfile = '%s/log/%s-backup.log' % (sys.path[0],date)
-      print("sys path3: ",sys.path[0])
-      print("logfile: ",logfile)
-      log = logsimple.LogSimple(logfile,max_files=5)
-      log.setlevel('DEBUG')
-   except:
-      e = sys.exc_info()[1]
-      raise BackupError('Unable to open logfile %s' % e)
+   if log is None:
+      try:
+         logfile = '%s/log/%s-backup.log' % (sys.path[0],date)
+         print("sys path3: ",sys.path[0])
+         print("logfile: ",logfile)
+         log = logsimple.LogSimple(logfile,max_files=5)
+         log.setlevel('DEBUG')
+      except:
+         e = sys.exc_info()[1]
+         raise BackupError('Unable to open logfile %s' % e)
    
    log.info('---------- Starting backup job. ----------')
-    
+
    # Connect to DB
    try:
       db = sq.connect(sys.path[0] + '/db/main.db')
