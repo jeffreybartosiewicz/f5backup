@@ -31,10 +31,10 @@ from cryptography.x509.oid import NameOID
 
 # Add f5backup lib folder to sys.path
 BASE_DIR=sys.path[0] 
-sys.path.append('%s/lib' % sys.path[0])
+#sys.path.append('%s/lib' % sys.path[0])
 
 # Import F5 backup libs
-from econtrol import *
+#from econtrol import *
 
 # BigSuds timeout setting
 BsTimeout=600
@@ -330,7 +330,7 @@ def main(args={}):
    # Get list of devices
    if args.device:
       device_name = args.device.split(',')[0]
-      log.debug('Getting Device %s, from DB.', device_name)
+      log.debug(f'Getting Device {device_name}, from DB.', )
       dbc.execute("SELECT ID,NAME,IP,CID_TIME FROM DEVICES WHERE NAME = ?", (device_name,))
 
    else:
@@ -391,7 +391,13 @@ def main(args={}):
       ip = dev['name'] if dev['ip'] == 'NULL' else dev['ip']
       
       # create connection object
-      F5 = iControlREST(host=ip, username=creds['name'], password=creds['passwd'], verify_ssl=False, timeout=BsTimeout)
+      try:
+         F5 = iControlREST(host=ip, username=creds['name'], password=creds['passwd'], verify_ssl=False, timeout=BsTimeout)
+      except:
+         e = sys.exc_info()[1]
+         log.error('Unable to connect to %s - %s' % (dev['name'],e) )
+         job.add_error(str(dev['id']) )
+         continue
 
       # Get device info
       log.debug('Getting device info for %s.' % dev['name'])
