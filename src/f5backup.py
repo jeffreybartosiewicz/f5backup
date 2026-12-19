@@ -231,19 +231,15 @@ def main(args) -> int:
 
         logger.debug("Configured logging level is %s", configured_level)
 
-        if (args.force):
-            logger.debug("Force flag used, Running backup now")
-            run_backup()
+        if not is_backup_time() and not args.force:
+            logger.debug("It is not the configured backup time")
             return 0
+
+        if args.force:
+            logger.debug("Force flag used, Running backup now")
 
         if args.device:
             logger.debug("Device specified: %s, Running Backup Now", args.device)
-            run_backup()
-            return 0
-
-        if not is_backup_time():
-            logger.debug("It is not the configured backup time")
-            return 0
 
         run_backup()
         return 0
