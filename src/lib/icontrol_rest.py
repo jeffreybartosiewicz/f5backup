@@ -8,6 +8,8 @@ tracking, UCS backup management, failover status, and certificate
 retrieval for F5Backup.
 """
 
+from datetime import time
+from socket import timeout
 from urllib import response
 import urllib3
 import json
@@ -132,6 +134,9 @@ class iControlREST:
         """Execute an HTTP POST request."""
         return self._request("POST", endpoint, **kwargs)
 
+    def _put(self, endpoint, **kwargs):
+        """Execute an HTTP PUT request."""
+        return self._request("PUT", endpoint, **kwargs)
 
     def _delete(self, endpoint, **kwargs):
         """Execute an HTTP DELETE request."""
@@ -322,14 +327,58 @@ class iControlREST:
     def create_ucs(self, filename="configbackup.ucs", timeout=600):
         """Create a full UCS configuration backup on the device."""
 
-        return self._post(
-            "/mgmt/tm/sys/ucs",
+        # Attempt to delete existing UCS backup before creating a new one
+        self.delete_ucs(filename)
+
+        response = self._post(
+            "/mgmt/tm/task/sys/ucs",
             json={
                 "command": "save",
                 "name": filename
-            },
-            timeout=(self.timeout, timeout)
+            }
         ).json()
+
+        task_endpoint = f"/mgmt/tm/task/sys/ucs/{response['_taskId']}"
+
+        response = self._put(
+            task_endpoint,
+            json={"_taskState":"VALIDATING"}
+        )
+
+        if response.status_code != 202:
+            raise RuntimeError(
+                f"UCS task activation failed: "
+                f"HTTP {response.status_code} - {response.text}"
+            )
+        
+        deadline = time.monotonic() + timeout
+
+        while time.monotonic() < deadline:
+            try:
+                task_status = self._get(task_endpoint).json()
+                if task_status.get("_taskState") == "COMPLETED":
+                    break
+                elif task_status.get("_taskState") == "FAILED":
+                    raise RuntimeError(f"UCS backup task failed: {task_status}")
+            except requests.exceptions.ReadTimeout:
+                pass
+            except requests.exceptions.HTTPError as e:
+                if e.response.status_code == 404:
+                    break
+                else:
+                    raise
+
+            time.sleep(5)
+        else:
+            raise RuntimeError(f"UCS backup task exceeded {timeout} seconds")
+
+        ucslist = self._get('mgmt/tm/sys/ucs').json().get("items", [])
+        for ucs in ucslist:
+            info = ucs.get("apiRawValues", {})
+            if os.path.basename(info.get("filename", "")) == filename:
+                return ucs
+
+        raise RuntimeError(f"UCS creation failed: Archive {filename} not found")
 
     def download_ucs(self, destination, filename="configbackup.ucs"):
         endpoint = f"/mgmt/shared/file-transfer/ucs-downloads/{quote(filename, safe='')}"
@@ -338,7 +387,20 @@ class iControlREST:
 
     def delete_ucs(self, filename="configbackup.ucs"):
         """Delete a UCS backup from the remote device."""
-        raise NotImplementedError
+        try:
+            response = self._delete(f"/mgmt/tm/sys/ucs/{quote(filename, safe='')}")
+            response.raise_for_status()
+        except RuntimeError as e:
+            cause = e.__cause__
+            if (
+                isinstance(cause, requests.exceptions.HTTPError)
+                and cause.response is not None
+                and cause.response.status_code == 400
+                and "not found" in cause.response.text.lower()
+            ):
+                pass
+            else:
+                raise RuntimeError(f"Failed to delete UCS backup: {e}")
 
     # ==============================================================
     # High Availability
@@ -397,5 +459,3 @@ class iControlREST:
             })
 
         return file_certs
-
-        return self._get("/mgmt/tm/sys/crypto/cert").json()["items"]
