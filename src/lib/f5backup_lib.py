@@ -148,37 +148,59 @@ class _JobFunctions(object):
             )
       self.db.commit() 
    
-   def get_certs(self,F5_obj,dev_id):
+   def reconcile_certs(self,F5_obj,dev_id):
       '''
-      get_certs(F5_obj,dev_id) - gets cert info 
-      from device and inserts into DB   
+      reconcile_certs(F5_obj,dev_id) - reconcile the certs
+      between the device  and certs table in the DB. The certs table is the 
+      permanent table for cert reporting. 
       '''
+      # Get Certs from Database
+      self.log.debug('Getting list of certs from certs table.')
+      self.dbc.execute('''SELECT EXPIRE,SN,SUB_CN,NAME,ID 
+                              FROM CERTS WHERE DEVICE = ?''', (dev_id,))
+      db_certs = {
+         (expire, sn, sub_cn, name): idn
+         for expire, sn, sub_cn, name, idn in self.dbc.fetchall()
+      }
       # Get certs from device
-      certs = F5_obj.get_certificates()
-      #Create list of certs for DB
-      certlist = []
-      for i in certs:
-         certlist.append(
-            (dev_id,
-            i['fullPath'], 
-            i['commonName'],
-            i['expirationDate'],
-            i['serialNumber'],
-            i['certificateKeySize'],
-            i['country'],
-            i['state'],
-            i['city'],
-            i['organization'],
-            i['ou'],
-            i['commonName']
-         ))
+      self.log.debug('Getting list of certs from device.')
+      f5_certs = F5_obj.get_certificates()
+      add_certs = []
+      for cert in f5_certs:
+         key = (cert['expirationDate'], cert['serialNumber'], cert['commonName'], cert['fullPath'])
+         if db_certs.pop(key, None) is None:
+            add_certs.append(
+               (dev_id,
+               cert['fullPath'], 
+               cert['issuer'],
+               cert['expirationDate'],
+               cert['serialNumber'],
+               cert['certificateKeySize'],
+               cert['country'],
+               cert['state'],
+               cert['city'],
+               cert['organization'],
+               cert['ou'],
+               cert['commonName']
+            ))
 
-      # Insert list into DB
-      self.dbc.executemany( '''INSERT INTO CERTS_TEMP ('DEVICE',
-      'NAME','ISSUER','EXPIRE','SN','KEY','SUB_C',
-      'SUB_S','SUB_L','SUB_O','SUB_OU','SUB_CN') 
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)''', certlist)
-      self.db.commit()
+      try:
+         # Remove certs from DB that are no longer on the device
+         self.log.debug('Removing %s certs from DB that are no longer on the device.' % len(db_certs))
+         self.dbc.executemany('DELETE FROM CERTS WHERE ID = ?',
+            [(idn,) for idn in db_certs.values()]
+         )
+
+         # Add new certs from device into DB
+         self.log.debug('Adding %s new certs from device into DB.' % len(add_certs))
+         self.dbc.executemany('''INSERT INTO CERTS ('DEVICE',
+         'NAME','ISSUER','EXPIRE','SN','KEY','SUB_C',
+         'SUB_S','SUB_L','SUB_O','SUB_OU','SUB_CN',ACK) 
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,0)''', add_certs)
+         self.db.commit()
+      except sq.Error:
+         self.db.rollback()
+         raise
    
    def ucs_db(self,device_dict):
       '''
@@ -293,9 +315,9 @@ def main(args={}, log: logsimple.LogSimple | None = None):
    
    # Local vars
    dev_complete = 0
-   log.debug('Getting job ID.')
    job_id = job.jobid()
-   
+   log.debug('Getting job ID: %s' % job_id)
+
    # Get credentials from DB
    log.debug('Retrieving credentials from DB.')
    try:
@@ -337,14 +359,14 @@ def main(args={}, log: logsimple.LogSimple | None = None):
       raise BackupError('No devices found to backup.')
    
    # Delete all certs from DB
-   log.debug('Deleting all certs from temp DB table.')
-   try:
-      dbc.execute('DELETE FROM CERTS_TEMP')
-      db.commit()
-   except:
-      e = sys.exc_info()[1]
-      log.error('Can\'t update DB: clear certs - %s' % e )   
-      job.add_error()
+   #log.debug('Deleting all certs from temp DB table.')
+   #try:
+   #   dbc.execute('DELETE FROM CERTS_TEMP')
+   #   db.commit()
+   #except:
+   #   e = sys.exc_info()[1]
+   #   log.error('Can\'t update DB: clear certs - %s' % e )   
+   #   job.add_error()
    
    # Write number of devices to log DB
    num_devices = len(devices)
@@ -442,12 +464,13 @@ def main(args={}, log: logsimple.LogSimple | None = None):
             continue
       
       # Get cert info 
-      log.debug('Getting cert info for %s.' % dev['name'])
+      log.debug('Reconciling certs for %s.' % dev['name'])
       try:
-         job.get_certs(F5,dev['id'])
+         job.reconcile_certs(F5,dev['id'])
+         log.debug('Cert reconciliation complete.')
       except:
          e = sys.exc_info()[1]
-         log.error('Get certs failed for %s - %s' % (dev['name'],e) )
+         log.error('Cert reconciliation failed for %s - %s' % (dev['name'],e) )
          job.add_error(str(dev['id']))
          continue
       

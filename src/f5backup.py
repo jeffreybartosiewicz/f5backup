@@ -140,15 +140,15 @@ def is_backup_time(now: time.struct_time | None = None) -> bool:
     return current_minute == configured_minute
 
 
-def run_certificate_reconciliation(log: logsimple.LogSimple) -> None:
-    """Reconcile certificates after a successful backup."""
-    log.info("Starting certificate reconciliation")
-
-    reconcile = cert_rec.CertReconcile(log)
-    reconcile.prepare()
-    reconcile.reconcile()
-
-    log.info("Certificate reconciliation completed")
+#def run_certificate_reconciliation(log: logsimple.LogSimple) -> None:
+#    """Reconcile certificates after a successful backup."""
+#    log.info("Starting certificate reconciliation")
+#
+#    reconcile = cert_rec.CertReconcile(log)
+#    reconcile.prepare()
+#    reconcile.reconcile()
+#
+#    log.info("Certificate reconciliation completed")
 
 
 def send_certificate_report(log: logsimple.LogSimple) -> None:
@@ -206,12 +206,12 @@ def run_backup() -> None:
 
     log.info("F5 backup job completed")
 
-    try:
-        run_certificate_reconciliation(log)
-    except Exception as exc:
-        raise BackupError(
-            f"Certificate reconciliation failed: {exc}"
-        ) from exc
+#    try:
+#        run_certificate_reconciliation(log)
+#    except Exception as exc:
+#        raise BackupError(
+#            f"Certificate reconciliation failed: {exc}"
+#        ) from exc
 
     try:
         send_certificate_report(log)
