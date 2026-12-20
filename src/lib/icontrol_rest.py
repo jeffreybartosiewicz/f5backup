@@ -123,7 +123,7 @@ class iControlREST:
                     f"Body: {response.text}"
                 )
 
-                raise RuntimeError(f"{method} request failed: {e}") from e
+                raise
         
     def _get(self, endpoint, **kwargs):
         """Execute an HTTP GET request."""
@@ -389,14 +389,12 @@ class iControlREST:
         """Delete a UCS backup from the remote device."""
         try:
             response = self._delete(f"/mgmt/tm/sys/ucs/{quote(filename, safe='')}")
-            response.raise_for_status()
-        except RuntimeError as e:
-            cause = e.__cause__
+
+        except requests.exceptions.HTTPError as e:
             if (
-                isinstance(cause, requests.exceptions.HTTPError)
-                and cause.response is not None
-                and cause.response.status_code == 400
-                and "not found" in cause.response.text.lower()
+                e.response is not None
+                and e.response.status_code == 400
+                and "can't be found" in e.response.text.lower()
             ):
                 pass
             else:
