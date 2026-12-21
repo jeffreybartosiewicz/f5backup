@@ -8,7 +8,7 @@ tracking, UCS backup management, failover status, and certificate
 retrieval for F5Backup.
 """
 
-from datetime import time
+import time
 from socket import timeout
 from urllib import response
 import urllib3
