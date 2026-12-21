@@ -363,7 +363,7 @@ class iControlREST:
             except requests.exceptions.ReadTimeout:
                 pass
             except requests.exceptions.HTTPError as e:
-                if e.response.status_code == 404:
+                if e.response.status_code in (404, 400):
                     break
                 else:
                     raise
