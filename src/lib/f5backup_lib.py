@@ -24,7 +24,7 @@ import sys
 import time
 import lib.logsimple as logsimple
 import sqlite3 as sq
-import m2secret
+from lib.EncryptionManager import EncryptionManager
 from lib.icontrol_rest import iControlREST
 from cryptography import x509
 from cryptography.x509.oid import NameOID
@@ -108,20 +108,22 @@ class _JobFunctions(object):
          e = sys.exc_info()[1]
          self.log.error('Can\'t update DB: add_error - %s' % e)
    
-   def getcreds(self,key):
+   def getcreds(self, master_key_path = sys.path[0] + '/.keystore/backup.key'):
       '''
-      getcreds(key) - Gets user credentials from DB 
-      args - key: encryption key used by m2secret 
+      getcreds(master_key_path) - Gets user credentials from DB 
+      args - master_key_path: path to the encryption key used by EncryptionManager 
       Return - dict of creds
       '''
       # Get user and encypted pass from DB, convert to dict of str types
+      encryption = EncryptionManager(master_key_path)
       self.dbc.execute("SELECT NAME,PASS FROM BACKUP_USER")
       raw_creds = dict(list(zip( ['name','passwd'], [str(i) for i in self.dbc.fetchone()] )))
       
       # Decrypt pass and return dict of creds
-      secret = m2secret.Secret()
-      secret.deserialize(raw_creds['passwd'])
-      return { 'name' : raw_creds['name'], 'passwd' : secret.decrypt(key).decode('utf-8') }
+      #secret = 
+      #secret = m2secret.Secret()
+      #secret.deserialize(raw_creds['passwd'])
+      return { 'name' : raw_creds['name'], 'passwd' : encryption.decrypt(raw_creds['passwd']) }
    
    def dev_info(self,F5_obj,dev_id):
       '''
@@ -321,9 +323,7 @@ def main(args={}, log: logsimple.LogSimple | None = None):
    # Get credentials from DB
    log.debug('Retrieving credentials from DB.')
    try:
-      with open(sys.path[0] + '/.keystore/backup.key','r') as psfile:
-         cryptokey =  psfile.readline().rstrip()
-      creds = job.getcreds(cryptokey)
+      creds = job.getcreds()
    except:
       e = sys.exc_info()[1]
       log.critical('f5backup_lib.py: Can\'t get credentials from DB - %s' % e)

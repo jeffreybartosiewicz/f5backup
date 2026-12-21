@@ -13,7 +13,7 @@ import smtplib
 import time
 import sys
 import sqlite3 as sq
-import m2secret
+from lib.EncryptionManager import EncryptionManager
 
 class CertReport(object):
    '''
@@ -121,9 +121,8 @@ class CertReport(object):
       if self.email_set['login']:
          self.log.debug('Email prepare, decrypting email password.')
          try:
-            secret = m2secret.Secret()
-            secret.deserialize(self.email_set['login_crypt'])
-            self.email_set['login_pass'] = secret.decrypt(key)    
+            encryption = EncryptionManager(master_key_path=sys.path[0] + '/.keystore/backup.key')
+            self.email_set['login_pass'] = encryption.decrypt(self.email_set['login_crypt'])    
          except:
             e = sys.exc_info()[1]
             self.log.critical('Can\'t decrypt email login password - %e' % e)

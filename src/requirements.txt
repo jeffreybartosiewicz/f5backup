@@ -1,6 +1,5 @@
 suds-community
 six
-m2secret-py3
 tornado
 flask
 python-ldap

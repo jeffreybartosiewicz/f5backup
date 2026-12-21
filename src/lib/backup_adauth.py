@@ -4,11 +4,12 @@ import ldap
 import time
 import traceback
 import sqlite3 as sq
+from lib.EncryptionManager import EncryptionManager
 
-sys.path.append('%s/lib' % sys.path[0])
-import adauth
-import m2secret
-import logsimple 
+#sys.path.append('%s/lib' % sys.path[0])
+import lib.adauth as adauth
+#import m2secret
+import lib.logsimple as logsimple
 
 # Default action for uncaught errors
 def exception_hook(type,value,tb):
@@ -74,12 +75,14 @@ def adauthenicate(user,passwd):
    #Decrypt password 
    try:
       authlog.debug('Getting crypto key from key store.')
-      with open(sys.path[0] + '/.keystore/backup.key','r') as psfile:
-         cryptokey = psfile.readline().rstrip()
+      encryption = EncryptionManager(sys.path[0] + '/.keystore/backup.key' )
+
+      #with open(sys.path[0] + '/.keystore/backup.key','r') as psfile:
+      #   cryptokey = psfile.readline().rstrip()
       authlog.debug('Decrypting bind password.')
-      secret = m2secret.Secret()
-      secret.deserialize(bind['passwd'])
-      bind['passwd'] = secret.decrypt(cryptokey) 
+      #secret = m2secret.Secret()
+      #secret.deserialize(bind['passwd'])
+      bind['passwd'] = encryption.decrypt(bind['passwd']) 
    except:
       e = sys.exc_info()[1]
       authlog.critical('backup_adauth.py: Can\'t get credentials from DB - %s' % e)

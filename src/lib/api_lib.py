@@ -5,9 +5,10 @@ import subprocess
 from flask import Flask, jsonify, abort, request, make_response
 
 # Get program libs
-sys.path.append('%s/lib' % sys.path[0])
-import m2secret
-import backup_adauth 
+#sys.path.append('%s/lib' % sys.path[0])
+#import m2secret
+from lib.EncryptionManager import EncryptionManager
+import lib.backup_adauth as backup_adauth
 
 app = Flask(__name__)
 
@@ -76,17 +77,21 @@ Encryption function - encrypt string using key from file
       abort(400)
    
    # Get encryption password or give 500 error
+      #return { 'name' : raw_creds['name'], 'passwd' : encryption.decrypt(raw_creds['passwd']) }
+
    try:
-      with open('%s/.keystore/backup.key' % sys.path[0],'r') as psfile:
-         cryptokey = psfile.readline().rstrip()
+      encryption = EncryptionManager('%s/.keystore/backup.key' % sys.path[0])
+#      with open('%s/.keystore/backup.key' % sys.path[0],'r') as psfile:
+#         cryptokey = psfile.readline().rstrip()
    except Exception as e:
       print(f"An error Cccurd: {e}")
       abort(500)
    
    # Encrypt string and return response, m2secret does not like unicode
-   secret = m2secret.Secret()
-   secret.encrypt(str(request.json['string']), cryptokey)
-   serialized = secret.serialize().decode('ascii')
+   #secret = m2secret.Secret()
+   #secret.encrypt(str(request.json['string']), cryptokey)
+   #serialized = secret.serialize().decode('ascii')
+   serialized = encryption.encrypt(request.json['string'])
    
    return jsonify( {'result' : serialized } )
 
