@@ -5,10 +5,7 @@ import time
 import traceback
 import sqlite3 as sq
 from lib.EncryptionManager import EncryptionManager
-
-#sys.path.append('%s/lib' % sys.path[0])
 import lib.adauth as adauth
-#import m2secret
 import lib.logsimple as logsimple
 
 # Default action for uncaught errors
@@ -77,11 +74,7 @@ def adauthenicate(user,passwd):
       authlog.debug('Getting crypto key from key store.')
       encryption = EncryptionManager(sys.path[0] + '/.keystore/backup.key' )
 
-      #with open(sys.path[0] + '/.keystore/backup.key','r') as psfile:
-      #   cryptokey = psfile.readline().rstrip()
       authlog.debug('Decrypting bind password.')
-      #secret = m2secret.Secret()
-      #secret.deserialize(bind['passwd'])
       bind['passwd'] = encryption.decrypt(bind['passwd']) 
    except:
       e = sys.exc_info()[1]

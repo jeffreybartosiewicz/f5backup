@@ -31,13 +31,8 @@ from cryptography.x509.oid import NameOID
 
 # Add f5backup lib folder to sys.path
 BASE_DIR=sys.path[0] 
-#sys.path.append('%s/lib' % sys.path[0])
-
-# Import F5 backup libs
-#from econtrol import *
-
 # BigSuds timeout setting
-BsTimeout=600
+F5Timeout=600
 
 class BackupError(Exception):
    '''Base class for fatal errors in backup program'''
@@ -120,9 +115,6 @@ class _JobFunctions(object):
       raw_creds = dict(list(zip( ['name','passwd'], [str(i) for i in self.dbc.fetchone()] )))
       
       # Decrypt pass and return dict of creds
-      #secret = 
-      #secret = m2secret.Secret()
-      #secret.deserialize(raw_creds['passwd'])
       return { 'name' : raw_creds['name'], 'passwd' : encryption.decrypt(raw_creds['passwd']) }
    
    def dev_info(self,F5_obj,dev_id):
@@ -404,7 +396,7 @@ def main(args={}, log: logsimple.LogSimple | None = None):
       
       # create connection object
       try:
-         F5 = iControlREST(host=ip, username=creds['name'], password=creds['passwd'], verify_ssl=False, timeout=BsTimeout)
+         F5 = iControlREST(host=ip, username=creds['name'], password=creds['passwd'], verify_ssl=False, timeout=F5Timeout)
       except:
          e = sys.exc_info()[1]
          log.error('Unable to connect to %s - %s' % (dev['name'],e) )
