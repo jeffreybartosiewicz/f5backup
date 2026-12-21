@@ -16,8 +16,6 @@ BASE_DIR = Path(__file__).resolve().parent
 DB_FILE = BASE_DIR / "db" / "main.db"
 LOG_FILE = BASE_DIR / "log" / "backupd.log"
 
-#sys.path.append('%s/lib' % sys.path[0])
-
 class BackupError(RuntimeError):
     """Raised when the scheduled backup process cannot complete."""
 

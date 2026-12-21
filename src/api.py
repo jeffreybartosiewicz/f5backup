@@ -5,6 +5,7 @@ import logging
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from lib.api_lib import app
 
 from tornado.httpserver import HTTPServer
 from tornado.wsgi import WSGIContainer
@@ -12,11 +13,6 @@ from tornado.wsgi import WSGIContainer
 BASE_DIR = Path(__file__).resolve().parent
 LIB_DIR = BASE_DIR / "lib"
 
-#sys.path.insert(0, str(LIB_DIR))
-
-from lib.api_lib import app
-
-#sys.path.remove(str(LIB_DIR))
 
 HOST = "127.0.0.1"
 PORT = 5380
