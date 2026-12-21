@@ -372,6 +372,7 @@ class iControlREST:
         else:
             raise RuntimeError(f"UCS backup task exceeded {timeout} seconds")
 
+        time.sleep(5)
         ucslist = self._get('mgmt/tm/sys/ucs').json().get("items", [])
         for ucs in ucslist:
             info = ucs.get("apiRawValues", {})
