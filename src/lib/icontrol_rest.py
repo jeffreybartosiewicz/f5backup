@@ -16,11 +16,13 @@ import json
 import requests
 import os
 from urllib.parse import quote
+import lib.logsimple as logsimple
+
 
 class iControlREST:
     """Interface for communication with an F5 BIG-IP device."""
 
-    def __init__(self, host, username, password, verify_ssl=True, timeout=30):
+    def __init__(self, host, username, password, verify_ssl=True, timeout=30, log: logsimple.Logger | None = None):
         """Initialize the device connection parameters."""
         self.host = host
         self.username = username
@@ -31,6 +33,7 @@ class iControlREST:
         self.session = requests.Session()
         self.session.verify = self.verify_ssl
         self.token = None
+        self.log = log
 
         if not verify_ssl:
             urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -111,17 +114,20 @@ class iControlREST:
                     and response.status_code == 401
                     and message == "X-F5-Auth-Token has expired."
                 ):
+                    if self.log:
+                        self.log.debug("Auth token expired. Reconnecting...")
                     response.close()
                     self.token = None
                     self.session.headers.pop("X-F5-Auth-Token", None)
                     self.connect()
                     continue
 
-                print(
-                    f"HTTPError - Status Code: {response.status_code}, "
-                    f"Reason: {response.reason}, "
-                    f"Body: {response.text}"
-                )
+                if self.log:
+                    self.log.error(
+                        f"HTTPError - Status Code: {response.status_code}, "
+                        f"Reason: {response.reason}, "
+                        f"Body: {response.text}"
+                    )
 
                 raise
         
@@ -363,7 +369,13 @@ class iControlREST:
             except requests.exceptions.ReadTimeout:
                 pass
             except requests.exceptions.HTTPError as e:
-                if e.response.status_code in (404, 400):
+                if e.response.status_code in (400, 404, 500):
+                    if self.log: 
+                        self.log.debug(
+                            f"UCS task polling returned HTTP {e.response.status_code}. "
+                            f"Proceeding with archive verification. Response: {e.response.text}"
+                        )
+
                     break
                 else:
                     raise

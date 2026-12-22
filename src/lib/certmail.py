@@ -14,6 +14,7 @@ import time
 import sys
 import sqlite3 as sq
 from lib.EncryptionManager import EncryptionManager
+from lib.email_manager import EmailManager
 
 class CertReport(object):
    '''
@@ -70,7 +71,7 @@ class CertReport(object):
       cert_table +=  '\r\n</table>'
       return cert_table
       
-   def prepare(self):
+   def send(self):
       '''
    Prepares a the message for sending. Gets setting from DB. Also
    pulls certs from DB and creates email message and headers sending.
@@ -103,9 +104,10 @@ class CertReport(object):
       # Create email settings dict
       self.log.debug('Email prepare, creating email dict.')
       db_keys = ['sender','sender_title','to_mail','subject','hide_ack','tls',
-                 'server','port','login','login_user','login_crypt']
+                  'server','port','login','login_user','login_crypt']
       self.email_set = dict(list(zip(db_keys,db_values)))
-      
+      self.email_set['recipients'] = self.email_set.pop('to_mail')
+
       # Get user password
       try:
          # Get crypto key
@@ -172,17 +174,9 @@ class CertReport(object):
       
       # Build email header
       self.log.debug('Email prepare, building header.')
-      self.header = '''From: %s <%s>
-To: %s
-MIME-Version: 1.0
-Content-type: text/html
-Subject: %s 
-''' % (self.email_set['sender_title'],
-               self.email_set['sender'],
-               self.email_set['to_mail'],
-               self.email_set['subject']
-             )
-      
+      self.header = {
+         'Subject': self.email_set['subject']
+      }
       # Build Email body
       self.log.debug('Email prepare, building message body.')
       self.msg_body = '''
@@ -245,45 +239,11 @@ table.title th {
       #Close DB connection
       self.log.debug('Email prepare, closing DB.')
       db.close
+
+      email=EmailManager(self.log)
+      email.send(
+         self.email_set,
+         self.header,
+         self.msg_body
+      )
    
-   def send(self):
-      '''
-   Connects to the email server and send message.
-      '''
-      # Connect to server
-      self.log.debug('Email send, connecting to email server')
-      try:
-         email = smtplib.SMTP(self.email_set['server'],self.email_set['port'])
-      except:
-         e = sys.exc_info()[1]
-         self.log.critical('Email send, cant connect to server - %s' % e)
-         return
-      
-      # Use TLS
-      if self.email_set['tls']:
-         self.log.debug('Email send, attempting STARTTLS.')
-         try:
-            email.starttls()
-         except smtplib.SMTPException as e:
-            self.log.critical('TLS Error: %s' % e)
-            return
-      # Login
-      if self.email_set['login']:
-         self.log.debug('Email send, attempting to authenticate.')
-         try:
-            email.login(self.email_set['login_user'],self.email_set['login_pass'])
-         except (smtplib.SMTPAuthenticationError,smtplib.SMTPException) as e:
-            self.log.critical('Email send, auth Error: %s' % e)
-            return
-      
-      # Sending email
-      self.log.info('Sending email report.')
-      try:
-         email.sendmail(self.email_set['sender'], 
-                        self.email_set['to_mail'].split(';'), 
-                        self.header + self.msg_body) 
-      except (smtplib.SMTPDataError,smtplib.SMTPException) as e:
-         self.log.critical('Email send, Send Error: %s' % e)
-         return
-      self.log.debug('Email send, closing connection.')
-      email.quit()

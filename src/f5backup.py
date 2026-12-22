@@ -159,14 +159,14 @@ def send_certificate_report(log: logsimple.LogSimple) -> None:
 
     today = time.localtime().tm_wday
 
-    if not settings["daily"] and settings["on_day"] != today:
-        log.info("No certificate report is scheduled for today")
-        return
+    #if not settings["daily"] and settings["on_day"] != today:
+    #    log.info("No certificate report is scheduled for today")
+    #    return
 
     log.info("Preparing certificate report")
 
     report = certmail.CertReport(log)
-    report.prepare()
+    #report.prepare()
     report.send()
 
     log.info("Certificate report sent")
@@ -203,13 +203,6 @@ def run_backup() -> None:
         raise BackupError(f"F5 backup job failed: {exc}") from exc
 
     log.info("F5 backup job completed")
-
-#    try:
-#        run_certificate_reconciliation(log)
-#    except Exception as exc:
-#        raise BackupError(
-#            f"Certificate reconciliation failed: {exc}"
-#        ) from exc
 
     try:
         send_certificate_report(log)

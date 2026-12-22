@@ -193,6 +193,7 @@ class _JobFunctions(object):
          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,0)''', add_certs)
          self.db.commit()
       except sq.Error:
+         self.log.error("Error updating certs in the database.")
          self.db.rollback()
          raise
    
