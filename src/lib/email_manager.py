@@ -80,7 +80,7 @@ class EmailManager:
         msg['To'] = email_settings['recipients'].replace(';', ',')
         msg.set_content(
             body,
-            subtype=email_settings.get('subtype', 'plain'),
+            subtype=email_settings.get('msg_subtype', 'plain'),
         )
 
         # Add custom message headers
