@@ -179,7 +179,7 @@ class CertReport(object):
       }
       # Build Email body
       self.log.debug('Email prepare, building message body.')
-      self.email_settings['msg_subtype'] = 'html'
+      self.email_settings['subtype'] = 'html'
       self.msg_body = '''
 <html>
 <body>
