@@ -331,16 +331,6 @@ Error:
 
       start_time = datetime.fromtimestamp(job_data['time'])
 
-      # Get list of devices that completed successfully
-      if job_data['device_complete']:
-         device_ids = [int(i) for i in job_data['device_errors'].split()]
-         placeholders = ','.join('?' for _ in device_ids)
-         self.dbc.execute(
-            f'SELECT NAME FROM DEVICES WHERE ID IN ({placeholders})',
-            device_ids
-         )
-         devices_complete = '\n'.join(f'{row[0]}' for row in self.dbc.fetchall())
-
       # Get list of devices that failed
       if job_data['device_errors']:
          device_ids = [int(i) for i in job_data['device_errors'].split()]
@@ -377,8 +367,7 @@ Please review the attached backup log for details.
 
 All devices processed successfully.
 
-Devices completed:
-{devices_complete}
+Devices completed: {job_data['device_complete']}
 
 The backup log is attached for reference.
 """
@@ -388,11 +377,9 @@ The backup log is attached for reference.
             msg_body += f"""\
 Number of devices with errors: {job_data['errors']}
 
+Devices completed: {job_data['device_complete']}
 Devices with errors:
 {devices_failed}
-
-Devices completed:
-{devices_complete}
 
 All remaining devices processed successfully.
 
