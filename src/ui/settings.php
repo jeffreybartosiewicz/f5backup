@@ -21,7 +21,7 @@ $menu = array (
    array('Authentication','auth.php'),
    array('Auth Groups','authgrp.php'),
    array('Backups','backupsettings.php'),
-   array('Certificate Report','emailsettings.php'),
+   array('Email Settings','emailsettings.php'),
    array('Admin Password','admin.php')
 );
 

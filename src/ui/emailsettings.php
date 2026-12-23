@@ -46,7 +46,7 @@ $cert_on_day = $row['ON_DAY'];
 // Is this a POST ?
 $message = '' ;
 if ($_SERVER['REQUEST_METHOD'] == "POST") {
-   include("include/certreport_post.php");
+   include("include/emailsettings_post.php");
    // Are there any updates ?
    if ( strlen($updates) > 0) {
       $message = "<p>The following items have been updated: $updates</p>";
