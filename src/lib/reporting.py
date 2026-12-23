@@ -51,13 +51,13 @@ class Reports(object):
       self.log.debug('Reporting, closing DB.')
       self.dbc.close()
 
-   def _get_email_settings(self, report_id):
+   def _get_email_settings(self, report_id: ReportID):
       self.dbc.execute('''
          SELECT SEND_REPORT,SENDER,SENDER_TITLE,TO_MAIL,
                SUBJECT,HIDE_ACK,DAILY,ON_DAY,TLS,SERVER,PORT,
                LOGIN,LOGIN_USER,LOGIN_PASS
          FROM EMAIL WHERE ID = ?
-      ''', (report_id,))
+      ''', (report_id.value,))
       db_values_temp = self.dbc.fetchone()
 
       if db_values_temp is None:
@@ -329,10 +329,27 @@ Error:
       job_data = dict(zip(['date','time','errors','complete','device_total','device_complete','device_errors'],
                                  job_row))
 
-      start_time = datetime.strptime(
-         job_data['date'] + ' ' + job_data['time'],
-         '%Y-%m-%d %H:%M:%S'
-      )
+      start_time = datetime.fromtimestamp(job_data['time'])
+
+      # Get list of devices that completed successfully
+      if job_data['device_complete']:
+         device_ids = [int(i) for i in job_data['device_errors'].split()]
+         placeholders = ','.join('?' for _ in device_ids)
+         self.dbc.execute(
+            f'SELECT NAME FROM DEVICES WHERE ID IN ({placeholders})',
+            device_ids
+         )
+         devices_complete = '\n'.join(f'{row[0]}' for row in self.dbc.fetchall())
+
+      # Get list of devices that failed
+      if job_data['device_errors']:
+         device_ids = [int(i) for i in job_data['device_errors'].split()]
+         placeholders = ','.join('?' for _ in device_ids)
+         self.dbc.execute(
+            f'SELECT NAME FROM DEVICES WHERE ID IN ({placeholders})',
+            device_ids
+         )
+         devices_failed = '\n'.join(f'{row[0]}' for row in self.dbc.fetchall())
 
       duration = current_time - start_time
       msg_subject = ""
@@ -361,7 +378,7 @@ Please review the attached backup log for details.
 All devices processed successfully.
 
 Devices completed:
-{job_data['device_complete']}
+{devices_complete}
 
 The backup log is attached for reference.
 """
@@ -372,10 +389,10 @@ The backup log is attached for reference.
 Number of devices with errors: {job_data['errors']}
 
 Devices with errors:
-{job_data['device_errors']}
+{devices_failed}
 
 Devices completed:
-{job_data['device_complete']}
+{devices_complete}
 
 All remaining devices processed successfully.
 

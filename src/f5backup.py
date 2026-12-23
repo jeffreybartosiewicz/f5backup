@@ -156,14 +156,13 @@ def run_backup() -> None:
         log.info('Log Level set to %s.' % loglevel )
         log.info("Starting F5 backup job")
         backup_Job_ID = f5backup_lib.main(args, log)
+        log.info("F5 backup job completed")
 
     except f5backup_lib.BackupError as exc:
         log.info("Preparing job report")
         report = Reports(log)
         report.send_Job_Report(job_id=backup_Job_ID, job_error=f"F5 backup job {backup_Job_ID} failed: {exc}")
         raise BackupError(f"F5 backup job {backup_Job_ID} failed: {exc}") from exc
-
-    log.info("F5 backup job completed")
 
     try:
         send_report(log, backup_Job_ID)
