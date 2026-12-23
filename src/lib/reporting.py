@@ -9,9 +9,11 @@ report = reporting.Reports(log) - initialize report
 report.prepare() - Prepare the report for sending
 report.send() - Send the report
 '''
+from datetime import datetime
 import time
 import sys
 import sqlite3 as sq
+from enum import Enum
 from lib.EncryptionManager import EncryptionManager
 from lib.email_manager import EmailManager
 
@@ -20,6 +22,10 @@ class Reports(object):
    This class pulls the cert list from the database, packages
    it in HTML and emails off to the recipient.
    '''
+   class ReportID(Enum):
+      Certificate = 0
+      BackupJob = 1
+
    def __init__(self,log):
       '''
    report = Reports(log)  - initialize report
@@ -41,6 +47,10 @@ class Reports(object):
          self.log.critical('Reporting: Error connecting to Database - %s' % e)
          raise
 
+   def close(self):
+      self.log.debug('Reporting, closing DB.')
+      self.dbc.close()
+
    def _get_email_settings(self, report_id):
       self.dbc.execute('''
          SELECT SEND_REPORT,SENDER,SENDER_TITLE,TO_MAIL,
@@ -51,22 +61,37 @@ class Reports(object):
       db_values_temp = self.dbc.fetchone()
 
       if db_values_temp is None:
-         raise ValueError('No email settings found for report ID %s' % report_id)
-      
-      # Convert unicode into str
-      self.log.debug('Reporting, convert email settings unicode.')
-      db_values = []
-      for i in db_values_temp:
-         if type(i).__name__ == 'unicode':
-            i = str(i)
-         # Add new string to new list
-         db_values.append(i)
+         return None
       
       # Create email settings dict
       self.log.debug('Reporting, creating email settings dict.')
       db_keys = ['send_report','sender','sender_title','recipients','subject','hide_ack','daily','on_day','tls',
                   'server','port','login','login_user','login_crypt']
-      return dict(list(zip(db_keys,db_values)))      
+      temp_email_settings = dict(list(zip(db_keys,db_values_temp)))
+
+      try:
+         # Get crypto key
+         self.log.debug('Email prepare, getting key from keystore.')
+         with open(sys.path[0] + '/.keystore/backup.key','r') as psfile:
+            key =  psfile.readline().rstrip()
+      except:
+         e = sys.exc_info()[1]
+         self.log.critical('Can\'t get key from keystore - %s' % e)
+         raise
+      
+      # Decrypting user password
+      if temp_email_settings['login']:
+         self.log.debug('Email prepare, decrypting email password.')
+         try:
+            encryption = EncryptionManager(master_key_path=sys.path[0] + '/.keystore/backup.key')
+            temp_email_settings['login_pass'] = encryption.decrypt(temp_email_settings['login_crypt'])    
+         except:
+            e = sys.exc_info()[1]
+            self.log.critical('Can\'t decrypt email login password - %e' % e)
+            raise
+            
+      return temp_email_settings
+
 
    def _cert_table(self,certs):
       '''
@@ -104,43 +129,30 @@ class Reports(object):
    pulls certs from DB and creates email message and headers sending.
       '''
       try:
-         email_settings = self._get_email_settings(1)
+         email_settings = self._get_email_settings(self.ReportID.Certificate)
       except:
          e = sys.exc_info()[1]
          self.log.critical('Email prepare - %s' % e)
          raise
 
-      if not email_settings["send_report"]:
+      if not email_settings or not email_settings["send_report"]:
          self.log.info("Certificate email reports are disabled")
          return
+      
+      if email_settings['login']:
+         self.log.debug('Reporting, decrypting email password.')
+         encryption = EncryptionManager(
+            master_key_path=sys.path[0] + '/.keystore/backup.key'
+         )
+         email_settings['login_pass'] = encryption.decrypt(
+            email_settings['login_crypt']
+         )
 
       today = time.localtime().tm_wday
-      #if not settings["daily"] and settings["on_day"] != today:
-      #    log.info("No certificate report is scheduled for today")
-      #    return
+      if not settings["daily"] and settings["on_day"] != today:
+         self.log.info("No certificate report is scheduled for today")
+         return
 
-      # Get user password
-      try:
-         # Get crypto key
-         self.log.debug('Email prepare, getting key from keystore.')
-         with open(sys.path[0] + '/.keystore/backup.key','r') as psfile:
-            key =  psfile.readline().rstrip()
-      except:
-         e = sys.exc_info()[1]
-         self.log.critical('Can\'t get key from keystore - %s' % e)
-         raise
-      
-      # Decrypting user password
-      if email_settings['login']:
-         self.log.debug('Email prepare, decrypting email password.')
-         try:
-            encryption = EncryptionManager(master_key_path=sys.path[0] + '/.keystore/backup.key')
-            email_settings['login_pass'] = encryption.decrypt(email_settings['login_crypt'])    
-         except:
-            e = sys.exc_info()[1]
-            self.log.critical('Can\'t decrypt email login password - %e' % e)
-            raise
-      
       # build device dict
       self.log.debug('Email prepare, building device list.')
       self.dbc.execute('SELECT ID,NAME FROM DEVICES') 
@@ -252,10 +264,137 @@ table.title th {
          self._cert_table(seven_to_now),
          self._cert_table(expired),
          acked_certs )
-      #Close DB connection
-      self.log.debug('Email prepare, closing DB.')
-      db.close
 
+      email=EmailManager(self.log)
+      email.send(
+         email_settings,
+         header,
+         msg_body
+      )
+   
+
+
+   def send_Job_Report(self,job_id=None, job_error=None):
+      """
+      Prepare and send a backup job report.
+
+      Retrieves job statistics and email configuration from the database
+      and generates a plain-text report describing the job outcome.
+
+      Args:
+         job_id (int): Database ID of the backup job.
+         job_error (str | None): Exception details if the backup job
+            terminated unexpectedly.
+
+      Reports are only sent when backup job reporting is enabled.
+      """
+      current_time = datetime.now().replace(microsecond=0)
+
+      email_settings = self._get_email_settings(self.ReportID.BackupJob)
+
+      if not email_settings or not email_settings["send_report"]:
+         self.log.info("Job email reports are disabled")
+         return
+
+      if job_id is not None:
+         self.log.debug('Job report, getting job from DB.')
+         self.dbc.execute('''SELECT DATE,TIME,ERRORS,COMPLETE,DEVICE_TOTAL,DEVICE_COMPLETE,DEVICE_W_ERRORS
+                        FROM JOBS WHERE ID = ?''', (job_id,) )
+         job_row = self.dbc.fetchone()
+
+      if job_id is None or job_row == None:
+         self.log.critical('Job data not found for job ID %s' % job_id)
+         msg_subject = "ERROR: "
+         msg_body = f"""\
+The backup job was not found in the Database.
+
+Please review the service logs for details.
+
+Error:
+{job_error or ''}
+"""
+
+         header = {
+            'Subject': msg_subject + email_settings['subject']
+         }
+         email=EmailManager(self.log)
+         email.send(
+            email_settings,
+            header,
+            msg_body
+         )
+
+         return
+
+      job_data = dict(zip(['date','time','errors','complete','device_total','device_complete','device_errors'],
+                                 job_row))
+
+      start_time = datetime.strptime(
+         job_data['date'] + ' ' + job_data['time'],
+         '%Y-%m-%d %H:%M:%S'
+      )
+
+      duration = current_time - start_time
+      msg_subject = ""
+      msg_body = f"""\
+Backup job started:   {start_time}
+Backup job completed: {current_time}
+Duration:             {duration}
+"""
+
+      if job_error or not job_data['complete']:
+         msg_subject = "FAILED: "
+         msg_body += f"""\
+The backup job terminated unexpectedly.
+
+Error:
+{job_error}
+
+Not all devices may have been processed.
+
+Please review the attached backup log for details.
+"""
+      else:
+         if job_data['errors'] == 0:
+            msg_body += f"""\
+
+All devices processed successfully.
+
+Devices completed:
+{job_data['device_complete']}
+
+The backup log is attached for reference.
+"""
+
+         elif job_data['errors'] > 0:
+            msg_subject = "FAILED: "
+            msg_body += f"""\
+Number of devices with errors: {job_data['errors']}
+
+Devices with errors:
+{job_data['device_errors']}
+
+Devices completed:
+{job_data['device_complete']}
+
+All remaining devices processed successfully.
+
+Please review the attached backup log for details.
+"""
+         else:
+            msg_subject = "FAILED: "
+            msg_body += f"""\
+
+Some devices may not have been processed successfully.
+
+Please review the attached backup log for details.
+"""
+
+
+      # Build email header
+      header = {
+         'Subject': msg_subject + email_settings['subject']
+      }
       email=EmailManager(self.log)
       email.send(
          email_settings,

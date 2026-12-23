@@ -351,16 +351,6 @@ def main(args={}, log: logsimple.LogSimple | None = None):
       log.close()
       raise BackupError('No devices found to backup.')
    
-   # Delete all certs from DB
-   #log.debug('Deleting all certs from temp DB table.')
-   #try:
-   #   dbc.execute('DELETE FROM CERTS_TEMP')
-   #   db.commit()
-   #except:
-   #   e = sys.exc_info()[1]
-   #   log.error('Can\'t update DB: clear certs - %s' % e )   
-   #   job.add_error()
-   
    # Write number of devices to log DB
    num_devices = len(devices)
    log.info('There are %d devices to backup.' % num_devices)
@@ -517,3 +507,5 @@ def main(args={}, log: logsimple.LogSimple | None = None):
       log.close()
       del log
    del job,date,dbc,db
+
+   return job_id

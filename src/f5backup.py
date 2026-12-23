@@ -114,15 +114,17 @@ def is_backup_time(now: time.struct_time | None = None) -> bool:
     return current_minute == configured_minute
 
 
-def send_certificate_report(log: logsimple.LogSimple) -> None:
-    """Send the certificate report when enabled and scheduled."""
+def send_report(log: logsimple.LogSimple, job_id) -> None:
+    """Send the report when enabled and scheduled."""
+    report = Reports(log)
 
     log.info("Preparing certificate report")
-
-    report = Reports(log)
     report.send_Cert_Report()
 
-    log.info("Certificate report sent")
+    log.info("Preparing job report")
+    report.send_Job_Report(job_id)
+
+    log.info("Reports sent")
 
 
 def run_backup() -> None:
@@ -140,6 +142,9 @@ def run_backup() -> None:
         log.info('---------- Starting backup job. ----------')
     except:
         e = sys.exc_info()[1]
+        log.info("Preparing job report")
+        report = Reports(log)
+        report.send_Job_Report(job_id=None, job_error='Unable to open logfile %s' % e)
         raise BackupError('Unable to open logfile %s' % e)
 
     try:
@@ -150,18 +155,21 @@ def run_backup() -> None:
         log.setlevel( loglevel )
         log.info('Log Level set to %s.' % loglevel )
         log.info("Starting F5 backup job")
-        f5backup_lib.main(args, log)
+        backup_Job_ID = f5backup_lib.main(args, log)
 
     except f5backup_lib.BackupError as exc:
-        raise BackupError(f"F5 backup job failed: {exc}") from exc
+        log.info("Preparing job report")
+        report = Reports(log)
+        report.send_Job_Report(job_id=backup_Job_ID, job_error=f"F5 backup job {backup_Job_ID} failed: {exc}")
+        raise BackupError(f"F5 backup job {backup_Job_ID} failed: {exc}") from exc
 
     log.info("F5 backup job completed")
 
     try:
-        send_certificate_report(log)
+        send_report(log, backup_Job_ID)
     except Exception as exc:
         raise BackupError(
-            f"Certificate report processing failed: {exc}"
+            f"Report processing failed: {exc}"
         ) from exc
 
 
