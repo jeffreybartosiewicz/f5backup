@@ -8,7 +8,6 @@ import traceback
 import argparse
 import lib.logsimple as logsimple
 import lib.f5backup_lib as f5backup_lib
-import lib.cert_rec as cert_rec
 import lib.certmail as certmail
 from pathlib import Path
 
@@ -104,7 +103,7 @@ def get_backup_time() -> int:
     return backup_time
 
 
-def get_email_settings() -> dict[str, int]:
+def get_cert_email_settings() -> dict[str, int]:
     """Read certificate report email settings."""
     with get_database_connection() as database:
         row = database.execute(
@@ -138,20 +137,9 @@ def is_backup_time(now: time.struct_time | None = None) -> bool:
     return current_minute == configured_minute
 
 
-#def run_certificate_reconciliation(log: logsimple.LogSimple) -> None:
-#    """Reconcile certificates after a successful backup."""
-#    log.info("Starting certificate reconciliation")
-#
-#    reconcile = cert_rec.CertReconcile(log)
-#    reconcile.prepare()
-#    reconcile.reconcile()
-#
-#    log.info("Certificate reconciliation completed")
-
-
 def send_certificate_report(log: logsimple.LogSimple) -> None:
     """Send the certificate report when enabled and scheduled."""
-    settings = get_email_settings()
+    settings = get_cert_email_settings()
 
     if not settings["send"]:
         log.info("Certificate email reports are disabled")
@@ -166,7 +154,6 @@ def send_certificate_report(log: logsimple.LogSimple) -> None:
     log.info("Preparing certificate report")
 
     report = certmail.CertReport(log)
-    #report.prepare()
     report.send()
 
     log.info("Certificate report sent")
