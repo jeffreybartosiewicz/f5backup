@@ -22,36 +22,36 @@ include("include/header.php");
 include("include/menu.php");
 
 // Get auth settings from core DB
-$sth = $dbcore->prepare("SELECT SEND_REPORT,SENDER,SENDER_TITLE,TO_MAIL,SUBJECT,HIDE_ACK,
-                         DAILY,ON_DAY,TLS,SERVER,PORT,LOGIN,LOGIN_USER FROM EMAIL WHERE 
-                         ID = 0");
-$sth->execute();
-$row = $sth->fetch();
+$cert_sth = $dbcore->prepare("SELECT SEND_REPORT,SENDER,SENDER_TITLE,TO_MAIL,SUBJECT,HIDE_ACK,
+                        DAILY,ON_DAY,TLS,SERVER,PORT,LOGIN,LOGIN_USER FROM EMAIL WHERE 
+                        ID = 0");
+$cert_sth->execute();
+$cert_row = $cert_sth->fetch();
 
-$sender = $row['SENDER'];
-$sender_title = $row['SENDER_TITLE'];
-$tls = $row['TLS'];
-$server = $row['SERVER'];
-$port = $row['PORT'];
-$login = $row['LOGIN'];
-$login_user = $row['LOGIN_USER'];
+$sender = $cert_row['SENDER'];
+$sender_title = $cert_row['SENDER_TITLE'];
+$tls = $cert_row['TLS'];
+$server = $cert_row['SERVER'];
+$port = $cert_row['PORT'];
+$login = $cert_row['LOGIN'];
+$login_user = $cert_row['LOGIN_USER'];
 
-$cert_enabled = $row['SEND_REPORT'];
-$cert_recipients = $row['TO_MAIL'];
-$cert_subject = $row['SUBJECT'];
-$cert_hide = $row['HIDE_ACK'];
-$cert_daily = $row['DAILY'];
-$cert_on_day = $row['ON_DAY'];
+$cert_enabled = $cert_row['SEND_REPORT'];
+$cert_recipients = $cert_row['TO_MAIL'];
+$cert_subject = $cert_row['SUBJECT'];
+$cert_hide = $cert_row['HIDE_ACK'];
+$cert_daily = $cert_row['DAILY'];
+$cert_on_day = $cert_row['ON_DAY'];
 
-$sth = $dbcore->prepare("SELECT SEND_REPORT,SENDER,SENDER_TITLE,TO_MAIL,SUBJECT,HIDE_ACK,
-                         DAILY,ON_DAY,TLS,SERVER,PORT,LOGIN,LOGIN_USER FROM EMAIL WHERE 
-                         ID = 0");
-$sth->execute();
-$row = $sth->fetch();
+$job_sth = $dbcore->prepare("SELECT SEND_REPORT,SENDER,SENDER_TITLE,TO_MAIL,SUBJECT,HIDE_ACK,
+                        DAILY,ON_DAY,TLS,SERVER,PORT,LOGIN,LOGIN_USER FROM EMAIL WHERE 
+                        ID = 0");
+$job_sth->execute();
+$job_row = $job_sth->fetch();
 
-$job_enabled = $row['SEND_REPORT'];
-$job_recipients = $row['TO_MAIL'];
-$job_subject = $row['SUBJECT'];
+$job_enabled = $job_row['SEND_REPORT'];
+$job_recipients = $job_row['TO_MAIL'];
+$job_subject = $job_row['SUBJECT'];
 
 // Is this a POST ?
 $message = '' ;
