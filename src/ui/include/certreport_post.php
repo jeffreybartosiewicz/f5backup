@@ -18,15 +18,15 @@ try {
    };
 
    // Update enabled
-   if ( $enabled != $_POST['enabled'] ) {
+   if ( $cert_enabled != $_POST['enabled'] ) {
       // Is this input valid
-      if (! in_array( $_POST['enabled'],array(0,1)) ) {
+      if (! in_array( $_POST['cert_enabled'],array(0,1)) ) {
          throw new Exception("Enabled input not valid"); 
       };
       
       // Write mode to DB
       $sth = $dbcore->prepare("UPDATE EMAIL SET SEND_REPORT = ? WHERE ID = '0'");
-      $sth->bindParam(1,$_POST['enabled']); 
+      $sth->bindParam(1,$_POST['cert_enabled']); 
       $sth->execute();
       $updates .= '"Enabled" ';
    };
@@ -47,60 +47,60 @@ try {
       $updates .= '"Sender Title" ';
    };
 
-   //Update recipients
-   if ($_POST['recipients'] != $recipients ) {
+   //Update cert_recipients
+   if ($_POST['cert_recipients'] != $cert_recipients ) {
       $sth = $dbcore->prepare("UPDATE EMAIL SET TO_MAIL = ? WHERE ID = '0'");
-      $sth->bindParam(1,$_POST['recipients']); 
+      $sth->bindParam(1,$_POST['cert_recipients']); 
       $sth->execute();
       $updates .= '"Recipients" ';
    };   
 
    //Update subject
-   if ($_POST['subject'] != $subject ) {
+   if ($_POST['cert_subject'] != $cert_subject ) {
       $sth = $dbcore->prepare("UPDATE EMAIL SET SUBJECT = ? WHERE ID = '0'");
-      $sth->bindParam(1,$_POST['subject']); 
+      $sth->bindParam(1,$_POST['cert_subject']); 
       $sth->execute();
       $updates .= '"Subject" ';
    };
 
    // Update hide ack
-   if ( $hide != $_POST['hide'] ) {
+   if ( $cert_hide != $_POST['cert_hide'] ) {
       // Is this input valid
-      if ( ! in_array($_POST['hide'],array(0,1) ) ) {
+      if ( ! in_array($_POST['cert_hide'],array(0,1) ) ) {
          throw new Exception("Hide input not valid"); 
       };
       
       // Write mode to DB
       $sth = $dbcore->prepare("UPDATE EMAIL SET HIDE_ACK = ? WHERE ID = '0'");
-      $sth->bindParam(1,$_POST['hide']); 
+      $sth->bindParam(1,$_POST['cert_hide']); 
       $sth->execute();
       $updates .= '"Hide Acked Certs" ';
    };
    
    // Update daily
-   if ( $daily != $_POST['daily'] ) {
+   if ( $cert_daily != $_POST['cert_daily'] ) {
       // Is this input valid
-      if ( ! in_array($_POST['daily'],array(0,1)) ) {
+      if ( ! in_array($_POST['cert_daily'],array(0,1)) ) {
          throw new Exception("Daily input not valid"); 
       };
       
       // Write mode to DB
       $sth = $dbcore->prepare("UPDATE EMAIL SET DAILY = ? WHERE ID = '0'");
-      $sth->bindParam(1,$_POST['daily']); 
+      $sth->bindParam(1,$_POST['cert_daily']); 
       $sth->execute();
       $updates .= '"Report Interval" ';
    };
 
    // Update on day
-   if ( $on_day != $_POST['on_day'] ) {
+   if ( $cert_on_day != $_POST['cert_on_day'] ) {
       // Is this input valid
-      if ( ! in_array($_POST['on_day'], array(0,1,2,3,4,5,6) ) ) {
+      if ( ! in_array($_POST['cert_on_day'], array(0,1,2,3,4,5,6) ) ) {
          throw new Exception("Weekly input not valid"); 
       };
       
       // Write mode to DB
       $sth = $dbcore->prepare("UPDATE EMAIL SET ON_DAY = ? WHERE ID = '0'");
-      $sth->bindParam(1,$_POST['on_day']); 
+      $sth->bindParam(1,$_POST['cert_on_day']); 
       $sth->execute();
       $updates .= '"Report Interval Day" ';
    };
@@ -184,20 +184,21 @@ try {
    //Reset vars to new (or keep as old) values
    // If exception happens on any item new values  
    // will get thrown out (never makes it here)
-   $enabled = $_POST['enabled'];
    $sender = $_POST['sender'];
    $sender_title = $_POST['sender_title'];
-   $recipients = $_POST['recipients'];
-   $subject = $_POST['subject'];
-   $hide = $_POST['hide'];
-   $daily = $_POST['daily'];
-   $on_day = $_POST['on_day'];
    $tls = $_POST['tls'];
    $server = $_POST['server'];
    $port = $_POST['port'];
    $login = $_POST['login'];
    $login_user = $_POST['login_user'];
-    
+
+   $cert_enabled = $_POST['cert_enabled'];
+   $cert_recipients = $_POST['cert_recipients'];
+   $cert_subject = $_POST['cert_subject'];
+   $cert_hide = $_POST['cert_hide'];
+   $cert_daily = $_POST['cert_daily'];
+   $cert_on_day = $_POST['cert_on_day'];
+
    $dbcore->commit();
 } catch (Exception $e) {
    if ( $dbcore->inTransaction ) { $dbcore->rollBack(); };

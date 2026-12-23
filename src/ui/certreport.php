@@ -28,19 +28,20 @@ $sth = $dbcore->prepare("SELECT SEND_REPORT,SENDER,SENDER_TITLE,TO_MAIL,SUBJECT,
 $sth->execute();
 $row = $sth->fetch();
 
-$enabled = $row['SEND_REPORT'];
 $sender = $row['SENDER'];
 $sender_title = $row['SENDER_TITLE'];
-$recipients = $row['TO_MAIL'];
-$subject = $row['SUBJECT'];
-$hide = $row['HIDE_ACK'];
-$daily = $row['DAILY'];
-$on_day = $row['ON_DAY'];
 $tls = $row['TLS'];
 $server = $row['SERVER'];
 $port = $row['PORT'];
 $login = $row['LOGIN'];
 $login_user = $row['LOGIN_USER'];
+
+$cert_enabled = $row['SEND_REPORT'];
+$cert_recipients = $row['TO_MAIL'];
+$cert_subject = $row['SUBJECT'];
+$cert_hide = $row['HIDE_ACK'];
+$cert_daily = $row['DAILY'];
+$cert_on_day = $row['ON_DAY'];
 
 // Is this a POST ?
 $message = '' ;
@@ -53,22 +54,6 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
 };
 
 // Which radio buttons are checked, build after post
-$enableY = '';
-$enableN = '';
-if ( $enabled ) {
-   $enableY = 'checked';
-} else {
-   $enableN = 'checked';
-};
-
-$dailyY = '';
-$dailyN = '';
-if ( $daily ) {
-   $dailyY = 'checked';
-} else {
-   $dailyN = 'checked';
-};
-
 $tlsY = '';
 $tlsN = '';
 if ( $tls ) {
@@ -85,12 +70,28 @@ if ( $login ) {
    $loginN = 'checked';
 };
 
-$hideY = '';
-$hideN = '';
-if ( $hide ) {
-   $hideY = 'checked';
+$cert_enableY = '';
+$cert_enableN = '';
+if ( $cert_enabled ) {
+   $cert_enableY = 'checked';
 } else {
-   $hideN = 'checked';
+   $cert_enableN = 'checked';
+};
+
+$cert_dailyY = '';
+$cert_dailyN = '';
+if ( $cert_daily ) {
+   $cert_dailyY = 'checked';
+} else {
+   $cert_dailyN = 'checked';
+};
+
+$cert_hideY = '';
+$cert_hideN = '';
+if ( $cert_hide ) {
+   $cert_hideY = 'checked';
+} else {
+   $cert_hideN = 'checked';
 };
 
 // Build select options for interval
@@ -107,7 +108,7 @@ $week = array (
 $day = '';
 foreach ($week as $index => $value) {
    $select = '';
-   if ($index == $on_day) { $select = 'selected';};
+   if ($index == $cert_on_day) { $select = 'selected';};
    $day .= "\t\t\t\t<option value=\"$index\" $select>$value</option>\n" ;
 };
 
@@ -123,8 +124,8 @@ $contents = <<<EOD
    <tr class="odd">
       <td>Enable Cert Reports Email</td>
       <td>
-         <input type="radio" name="enabled" value="1" $enableY>Yes
-         <input type="radio" name="enabled" value="0" $enableN>No
+         <input type="radio" name="cert_enable" value="1" $cert_enableY>Yes
+         <input type="radio" name="cert_enable" value="0" $cert_enableN>No
       </td>
    </tr>
    <tr class="even">
@@ -142,27 +143,27 @@ $contents = <<<EOD
    <tr class="even">
       <td>Recipients</td>
       <td>
-         <input type="text" name="recipients" size="40" maxlength="150"  value="$recipients">
+         <input type="text" name="cert_recipients" size="40" maxlength="150"  value="$cert_recipients">
       </td>
    </tr>
    <tr class="odd">
       <td>Email Subject</td>
       <td>
-         <input type="text" name="subject" size="30" maxlength="50"  value="$subject">
+         <input type="text" name="cert_subject" size="30" maxlength="50"  value="$cert_subject">
       </td>
    </tr>
    <tr class="even">
       <td>Hide Acknowledged Certs<br /> in E-mail</td>
       <td>
-         <input type="radio" name="hide" value="1" $hideY>Yes
-         <input type="radio" name="hide" value="0" $hideN>No
+         <input type="radio" name="cert_hide" value="1" $cert_hideY>Yes
+         <input type="radio" name="cert_hide" value="0" $cert_hideN>No
       </td>
    </tr>
    <tr class="odd">
       <td>Interval</td>
       <td>
-         <input type="radio" name="daily" value="1" $dailyY>Daily<br />
-         <input type="radio" name="daily" value="0" $dailyN>Weekly
+         <input type="radio" name="cert_daily" value="1" $cert_dailyY>Daily<br />
+         <input type="radio" name="cert_daily" value="0" $cert_dailyN>Weekly
          <select name="on_day">
 $day
          </select>
