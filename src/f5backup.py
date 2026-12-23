@@ -8,7 +8,7 @@ import traceback
 import argparse
 import lib.logsimple as logsimple
 import lib.f5backup_lib as f5backup_lib
-import lib.certmail as certmail
+from lib.reporting import Reports
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -103,29 +103,6 @@ def get_backup_time() -> int:
     return backup_time
 
 
-def get_cert_email_settings() -> dict[str, int]:
-    """Read certificate report email settings."""
-    with get_database_connection() as database:
-        row = database.execute(
-            """
-            SELECT SEND_REPORT, DAILY, ON_DAY
-            FROM EMAIL
-            WHERE ID = 0
-            """
-        ).fetchone()
-
-    if row is None:
-        raise BackupError("Email settings row ID 0 does not exist")
-
-    send, daily, on_day = row
-
-    return {
-        "send": int(send),
-        "daily": int(daily),
-        "on_day": int(on_day),
-    }
-
-
 def is_backup_time(now: time.struct_time | None = None) -> bool:
     """Determine whether the current minute is the configured backup minute."""
     if now is None:
@@ -139,22 +116,11 @@ def is_backup_time(now: time.struct_time | None = None) -> bool:
 
 def send_certificate_report(log: logsimple.LogSimple) -> None:
     """Send the certificate report when enabled and scheduled."""
-    settings = get_cert_email_settings()
-
-    if not settings["send"]:
-        log.info("Certificate email reports are disabled")
-        return
-
-    today = time.localtime().tm_wday
-
-    #if not settings["daily"] and settings["on_day"] != today:
-    #    log.info("No certificate report is scheduled for today")
-    #    return
 
     log.info("Preparing certificate report")
 
-    report = certmail.CertReport(log)
-    report.send()
+    report = Reports(log)
+    report.send_Cert_Report()
 
     log.info("Certificate report sent")
 
