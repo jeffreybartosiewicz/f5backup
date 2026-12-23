@@ -11,14 +11,14 @@ try {
          throw new Exception("Inputs cannot be empty! - $key");
       };
       // check for whitespaces , but ignore title and subject
-      $ignore = array('sender_title','subject');
+      $ignore = array('sender_title','cert_subject');
       if ( preg_match('/ /',$value) && ! in_array($key,$ignore)) {
          throw new Exception("Inputs cannot contain spaces! - $key");
       };
    };
 
    // Update enabled
-   if ( $cert_enabled != $_POST['enabled'] ) {
+   if ( $cert_enabled != $_POST['cert_enabled'] ) {
       // Is this input valid
       if (! in_array( $_POST['cert_enabled'],array(0,1)) ) {
          throw new Exception("Enabled input not valid"); 
