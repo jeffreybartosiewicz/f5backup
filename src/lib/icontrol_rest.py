@@ -375,7 +375,7 @@ class iControlREST:
                             f"UCS task polling returned HTTP {e.response.status_code}. "
                             f"Proceeding with archive verification. Response: {e.response.text}"
                         )
-
+                    time.sleep(60)
                     break
                 else:
                     raise
