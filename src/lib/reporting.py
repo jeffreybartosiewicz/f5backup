@@ -67,30 +67,7 @@ class Reports(object):
       self.log.debug('Reporting, creating email settings dict.')
       db_keys = ['send_report','sender','sender_title','recipients','subject','hide_ack','daily','on_day','tls',
                   'server','port','login','login_user','login_crypt']
-      temp_email_settings = dict(list(zip(db_keys,db_values_temp)))
-
-      try:
-         # Get crypto key
-         self.log.debug('Email prepare, getting key from keystore.')
-         with open(sys.path[0] + '/.keystore/backup.key','r') as psfile:
-            key =  psfile.readline().rstrip()
-      except:
-         e = sys.exc_info()[1]
-         self.log.critical('Can\'t get key from keystore - %s' % e)
-         raise
-      
-      # Decrypting user password
-      if temp_email_settings['login']:
-         self.log.debug('Email prepare, decrypting email password.')
-         try:
-            encryption = EncryptionManager(master_key_path=sys.path[0] + '/.keystore/backup.key')
-            temp_email_settings['login_pass'] = encryption.decrypt(temp_email_settings['login_crypt'])    
-         except:
-            e = sys.exc_info()[1]
-            self.log.critical('Can\'t decrypt email login password - %e' % e)
-            raise
-            
-      return temp_email_settings
+      return dict(list(zip(db_keys,db_values_temp)))
 
 
    def _cert_table(self,certs):
@@ -144,14 +121,16 @@ class Reports(object):
          self.log.info("No certificate report is scheduled for today")
          return
 
+      # Decrypting user password
       if email_settings['login']:
          self.log.debug('Reporting, decrypting email password.')
-         encryption = EncryptionManager(
-            master_key_path=sys.path[0] + '/.keystore/backup.key'
-         )
-         email_settings['login_pass'] = encryption.decrypt(
-            email_settings['login_crypt']
-         )
+         try:
+            encryption = EncryptionManager(master_key_path=sys.path[0] + '/.keystore/backup.key')
+            email_settings['login_pass'] = encryption.decrypt(email_settings['login_crypt'])
+         except:
+            e = sys.exc_info()[1]
+            self.log.critical('Can\'t decrypt email login password - %e' % e)
+            raise
 
       # build device dict
       self.log.debug('Email prepare, building device list.')
