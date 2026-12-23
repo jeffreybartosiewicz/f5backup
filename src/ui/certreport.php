@@ -113,47 +113,206 @@ foreach ($week as $index => $value) {
 };
 
 // Build site body here and put in var $contents
+//$contents = <<<EOD
+//   $message
+//   <form action="certreport.php" method="post">
+//   <table class="pagelet_table">
+//   <tr class="pglt_tb_hdr">
+//      <td>Certificate Report Settings</td>
+//      <td>Value</td>
+//   </tr>
+//   <tr class="odd">
+//      <td>Enable Cert Reports Email</td>
+//      <td>
+//         <input type="radio" name="cert_enabled" value="1" $cert_enableY>Yes
+//         <input type="radio" name="cert_enabled" value="0" $cert_enableN>No
+//      </td>
+//   </tr>
+//   <tr class="even">
+//      <td>Sender E-mail</td>
+//      <td>
+//         <input type="text" name="sender" size="25" maxlength="50"  value="$sender">
+//      </td>
+//   </tr>
+//   <tr class="odd">
+//      <td>Sender Title</td>
+//      <td>
+//         <input type="text" name="sender_title" size="25" maxlength="50"  value="$sender_title">
+//      </td>
+//   </tr>
+//   <tr class="even">
+//      <td>Recipients</td>
+//      <td>
+//         <input type="text" name="cert_recipients" size="40" maxlength="150"  value="$cert_recipients">
+//      </td>
+//   </tr>
+//   <tr class="odd">
+//      <td>Email Subject</td>
+//      <td>
+//         <input type="text" name="cert_subject" size="30" maxlength="50"  value="$cert_subject">
+//      </td>
+//   </tr>
+//   <tr class="even">
+//      <td>Hide Acknowledged Certs<br /> in E-mail</td>
+//      <td>
+//         <input type="radio" name="cert_hide" value="1" $cert_hideY>Yes
+//         <input type="radio" name="cert_hide" value="0" $cert_hideN>No
+//      </td>
+//   </tr>
+//   <tr class="odd">
+//      <td>Interval</td>
+//      <td>
+//         <input type="radio" name="cert_daily" value="1" $cert_dailyY>Daily<br />
+//         <input type="radio" name="cert_daily" value="0" $cert_dailyN>Weekly
+//         <select name="cert_on_day">
+//$day
+//         </select>
+//      </td>
+//   </tr>
+//   <tr class="even">
+//      <td>Use SSL?</td>
+//      <td>
+//         <input type="radio" name="tls" value="1" $tlsY>Yes <br />
+//         <input type="radio" name="tls" value="0" $tlsN>No (Not recommended if login required)
+//      </td>
+//   </tr>
+//   <tr class="odd">
+//      <td>SMTP Server IP or FQDN</td>
+//      <td>
+//         <input type="text" name="server" size="15" maxlength="50"  value="$server">
+//      </td>
+//   </tr>
+//   <tr class="even">
+//      <td>Server Port</td>
+//      <td>
+//         <input type="text" name="port" size="6" maxlength="6"  value="$port">
+//      </td>
+//   </tr>
+//   <tr class="odd">
+//      <td>Does server require login?</td>
+//      <td>
+//         <input type="radio" name="login" value="1" $loginY>Yes <br />
+//         <input type="radio" name="login" value="0" $loginN>No
+//      </td>
+//   </tr>
+//   <tr class="even">
+//      <td>Email Login User</td>
+//      <td>
+//         <input type="text" name="login_user" size="25" maxlength="100"  value="$login_user">
+//      </td>
+//   </tr>
+//   <tr class="odd">
+//      <td>Email Login Password</td>
+//      <td>
+//         <input type="password" name="password" class="input" size="10" maxlength="50" value="nochange">
+//      </td>
+//   </tr>
+//   <tr class="even">
+//      <td>Confirm Password</td>
+//      <td>
+//         <input type="password" name="password2" class="input" size="10" maxlength="50" value="nochange">
+//      </td>
+//   </tr>
+//   </table>
+//   <input type="submit"name="submit"value="Update">
+//   </form> \n
+//EOD;
+// Page HTML
 $contents = <<<EOD
    $message
    <form action="certreport.php" method="post">
+
+   <table class="pagelet_table">
+   <tr class="pglt_tb_hdr">
+      <td>Mail Server Settings</td>
+      <td>Value</td>
+   </tr>
+   <tr class="odd">
+      <td>SMTP Server IP or FQDN</td>
+      <td>
+         <input type="text" name="server" size="25" maxlength="50" value="$server">
+      </td>
+   </tr>
+   <tr class="even">
+      <td>Server Port</td>
+      <td>
+         <input type="text" name="port" size="6" maxlength="6" value="$port">
+      </td>
+   </tr>
+   <tr class="odd">
+      <td>Use STARTTLS?</td>
+      <td>
+         <input type="radio" name="tls" value="1" $tlsY>Yes<br />
+         <input type="radio" name="tls" value="0" $tlsN>No (Not recommended if authentication is required)
+      </td>
+   </tr>
+   <tr class="even">
+      <td>Require SMTP Authentication?</td>
+      <td>
+         <input type="radio" name="login" value="1" $loginY>Yes
+         <input type="radio" name="login" value="0" $loginN>No
+      </td>
+   </tr>
+   <tr class="odd">
+      <td>SMTP Username</td>
+      <td>
+         <input type="text" name="login_user" size="25" maxlength="100" value="$login_user">
+      </td>
+   </tr>
+   <tr class="even">
+      <td>SMTP Password</td>
+      <td>
+         <input type="password" name="password" class="input" size="10" maxlength="50" value="nochange">
+      </td>
+   </tr>
+   <tr class="odd">
+      <td>Confirm Password</td>
+      <td>
+         <input type="password" name="password2" class="input" size="10" maxlength="50" value="nochange">
+      </td>
+   </tr>
+   <tr class="even">
+      <td>Sender Email</td>
+      <td>
+         <input type="text" name="sender" size="25" maxlength="50" value="$sender">
+      </td>
+   </tr>
+   <tr class="odd">
+      <td>Sender Title</td>
+      <td>
+         <input type="text" name="sender_title" size="25" maxlength="50" value="$sender_title">
+      </td>
+   </tr>
+   </table>
+
+   <br />
+
    <table class="pagelet_table">
    <tr class="pglt_tb_hdr">
       <td>Certificate Report Settings</td>
       <td>Value</td>
    </tr>
    <tr class="odd">
-      <td>Enable Cert Reports Email</td>
+      <td>Enable Certificate Report</td>
       <td>
-         <input type="radio" name="cert_enable" value="1" $cert_enableY>Yes
-         <input type="radio" name="cert_enable" value="0" $cert_enableN>No
-      </td>
-   </tr>
-   <tr class="even">
-      <td>Sender E-mail</td>
-      <td>
-         <input type="text" name="sender" size="25" maxlength="50"  value="$sender">
-      </td>
-   </tr>
-   <tr class="odd">
-      <td>Sender Title</td>
-      <td>
-         <input type="text" name="sender_title" size="25" maxlength="50"  value="$sender_title">
+         <input type="radio" name="cert_enabled" value="1" $cert_enableY>Yes
+         <input type="radio" name="cert_enabled" value="0" $cert_enableN>No
       </td>
    </tr>
    <tr class="even">
       <td>Recipients</td>
       <td>
-         <input type="text" name="cert_recipients" size="40" maxlength="150"  value="$cert_recipients">
+         <input type="text" name="cert_recipients" size="40" maxlength="150" value="$cert_recipients">
       </td>
    </tr>
    <tr class="odd">
       <td>Email Subject</td>
       <td>
-         <input type="text" name="cert_subject" size="30" maxlength="50"  value="$cert_subject">
+         <input type="text" name="cert_subject" size="30" maxlength="50" value="$cert_subject">
       </td>
    </tr>
    <tr class="even">
-      <td>Hide Acknowledged Certs<br /> in E-mail</td>
+      <td>Hide Acknowledged Certificates</td>
       <td>
          <input type="radio" name="cert_hide" value="1" $cert_hideY>Yes
          <input type="radio" name="cert_hide" value="0" $cert_hideN>No
@@ -164,60 +323,46 @@ $contents = <<<EOD
       <td>
          <input type="radio" name="cert_daily" value="1" $cert_dailyY>Daily<br />
          <input type="radio" name="cert_daily" value="0" $cert_dailyN>Weekly
-         <select name="on_day">
+         <select name="cert_on_day">
 $day
          </select>
       </td>
    </tr>
-   <tr class="even">
-      <td>Use SSL?</td>
+   </table>
+
+   <br />
+
+   <table class="pagelet_table">
+   <tr class="pglt_tb_hdr">
+      <td>Backup Job Report Settings</td>
+      <td>Value</td>
+   </tr>
+   <tr class="odd">
+      <td>Enable Backup Job Report</td>
       <td>
-         <input type="radio" name="tls" value="1" $tlsY>Yes <br />
-         <input type="radio" name="tls" value="0" $tlsN>No (Not recommended if login required)
+         <input type="radio" name="job_enabled" value="1" $job_enableY>Yes
+         <input type="radio" name="job_enabled" value="0" $job_enableN>No
+      </td>
+   </tr>
+   <tr class="even">
+      <td>Recipients</td>
+      <td>
+         <input type="text" name="job_recipients" size="40" maxlength="150" value="$job_recipients">
       </td>
    </tr>
    <tr class="odd">
-      <td>SMTP Server IP or FQDN</td>
+      <td>Email Subject</td>
       <td>
-         <input type="text" name="server" size="15" maxlength="50"  value="$server">
-      </td>
-   </tr>
-   <tr class="even">
-      <td>Server Port</td>
-      <td>
-         <input type="text" name="port" size="6" maxlength="6"  value="$port">
-      </td>
-   </tr>
-   <tr class="odd">
-      <td>Does server require login?</td>
-      <td>
-         <input type="radio" name="login" value="1" $loginY>Yes <br />
-         <input type="radio" name="login" value="0" $loginN>No
-      </td>
-   </tr>
-   <tr class="even">
-      <td>Email Login User</td>
-      <td>
-         <input type="text" name="login_user" size="25" maxlength="100"  value="$login_user">
-      </td>
-   </tr>
-   <tr class="odd">
-      <td>Email Login Password</td>
-      <td>
-         <input type="password" name="password" class="input" size="10" maxlength="50" value="nochange">
-      </td>
-   </tr>
-   <tr class="even">
-      <td>Confirm Password</td>
-      <td>
-         <input type="password" name="password2" class="input" size="10" maxlength="50" value="nochange">
+         <input type="text" name="job_subject" size="30" maxlength="50" value="$job_subject">
       </td>
    </tr>
    </table>
-   <input type="submit"name="submit"value="Update">
-   </form> \n
+
+   <br />
+
+   <input type="submit" name="submit" value="Update">
+   </form>
 EOD;
-// Page HTML
 ?>
    <div id="pagelet_title">
       <a href="settings.php">Settings</a> > Certificate Reports
