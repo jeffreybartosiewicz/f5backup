@@ -45,7 +45,7 @@ $cert_on_day = $cert_row['ON_DAY'];
 
 $job_sth = $dbcore->prepare("SELECT SEND_REPORT,SENDER,SENDER_TITLE,TO_MAIL,SUBJECT,HIDE_ACK,
                         DAILY,ON_DAY,TLS,SERVER,PORT,LOGIN,LOGIN_USER FROM EMAIL WHERE 
-                        ID = 0");
+                        ID = 1");
 $job_sth->execute();
 $job_row = $job_sth->fetch();
 

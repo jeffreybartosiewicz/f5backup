@@ -94,20 +94,51 @@ if (isset($_GET["id"]) && is_numeric($_GET["id"])) {
    };
    
    $contents = <<<EOD
-   <form action="certs.php?id=$id" method="post">
+<form action="certs.php?id=$id" method="post">
    $message
-   <table class="pagelet_table">
-      <tr class="pglt_tb_hdr"><td>Info</td><td>Value</td></tr>
-      <tr class="odd"><td>Name</td><td>$name</td></tr>
-      <tr class="even">
-         <td>Device</td>
-         <td><a href="devices.php?page=device&id=$device">$devname</a></td>
-      </tr>
-      <tr class="odd"><td>Issuer</td><td>$issuer</td></tr>
-      <tr class="even"><td>Expiration Date (GMT)</td><td>$expire</td></tr>      
-      <tr class="odd"><td>Serial #</td><td>$sn</td></tr>
-      <tr class="even"><td>Key Length</td><td>$key</td></tr>
-      <tr class="odd"><td>Subject</td><td><pre>
+   <table class="pagelet_table" id="certTable">
+      <thead>
+         <tr class="pglt_tb_hdr">
+            <th><input type="checkbox" id="selectAll" onclick="toggleAll(this)"></th>
+            <th onclick="sortTable(1)" style="cursor:pointer;">Info &#x2195;</th>
+            <th onclick="sortTable(2)" style="cursor:pointer;">Value &#x2195;</th>
+         </tr>
+      </thead>
+      <tbody>
+         <tr class="odd">
+            <td><input type="checkbox" name="selected[]" value="name"></td>
+            <td>Name</td>
+            <td>$name</td>
+         </tr>
+         <tr class="even">
+            <td><input type="checkbox" name="selected[]" value="device"></td>
+            <td>Device</td>
+            <td><a href="devices.php?page=device&id=$device">$devname</a></td>
+         </tr>
+         <tr class="odd">
+            <td><input type="checkbox" name="selected[]" value="issuer"></td>
+            <td>Issuer</td>
+            <td>$issuer</td>
+         </tr>
+         <tr class="even">
+            <td><input type="checkbox" name="selected[]" value="expire"></td>
+            <td>Expiration Date (GMT)</td>
+            <td>$expire</td>
+         </tr>      
+         <tr class="odd">
+            <td><input type="checkbox" name="selected[]" value="sn"></td>
+            <td>Serial #</td>
+            <td>$sn</td>
+         </tr>
+         <tr class="even">
+            <td><input type="checkbox" name="selected[]" value="key"></td>
+            <td>Key Length</td>
+            <td>$key</td>
+         </tr>
+         <tr class="odd">
+            <td><input type="checkbox" name="selected[]" value="subject"></td>
+            <td>Subject</td>
+            <td><pre>
 C=$sub_c
 S=$sub_s
 L=$sub_l
@@ -115,17 +146,55 @@ O=$sub_o
 OU=$sub_ou
 CN=$sub_cn
 </pre></td>
-      </tr>
-      <tr class="even">
-         <td>Acknowledge Cert</td>
-         <td>
-         <input type="radio" name="ack" value="1" $ackY>Yes
-         <input type="radio" name="ack" value="0" $ackN>No
-         </td>
-      </tr>
+         </tr>
+         <tr class="even">
+            <td><input type="checkbox" name="selected[]" value="ack"></td>
+            <td>Acknowledge Cert</td>
+            <td>
+               <input type="radio" name="ack" value="1" $ackY>Yes
+               <input type="radio" name="ack" value="0" $ackN>No
+            </td>
+         </tr>
+      </tbody>
    </table>
-   <input type="submit"name="submit"value="Update">
-   </form>\n
+   <input type="submit" name="submit" value="Update">
+</form>
+<script>
+// Toggle all checkboxes from the header
+function toggleAll(source) {
+   const checkboxes = document.querySelectorAll('#certTable tbody input[type="checkbox"]');
+   checkboxes.forEach(cb => cb.checked = source.checked);
+}
+
+// Sort table by column index and re-apply odd/even row styling
+let sortDirections = {};
+function sortTable(colIndex) {
+   const table = document.getElementById("certTable");
+   const tbody = table.tBodies[0];
+   const rows = Array.from(tbody.rows);
+   
+   // Toggle ascending/descending
+   sortDirections[colIndex] = !sortDirections[colIndex];
+   const asc = sortDirections[colIndex];
+
+   rows.sort((rowA, rowB) => {
+      const cellA = rowA.cells[colIndex].innerText.trim().toLowerCase();
+      const cellB = rowB.cells[colIndex].innerText.trim().toLowerCase();
+      
+      // Handle numeric sorting (e.g., Key Length)
+      if (!isNaN(cellA) && !isNaN(cellB) && cellA !== "" && cellB !== "") {
+         return asc ? cellA - cellB : cellB - cellA;
+      }
+      return asc ? cellA.localeCompare(cellB) : cellB.localeCompare(cellA);
+   });
+
+   // Re-append sorted rows and fix zebra striping
+   rows.forEach((row, index) => {
+      row.className = (index % 2 === 0) ? "odd" : "even";
+      tbody.appendChild(row);
+   });
+}
+</script>\n
 EOD;
 } else {
 // Else get all certs
