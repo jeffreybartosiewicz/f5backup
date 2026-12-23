@@ -43,6 +43,16 @@ $cert_hide = $row['HIDE_ACK'];
 $cert_daily = $row['DAILY'];
 $cert_on_day = $row['ON_DAY'];
 
+$sth = $dbcore->prepare("SELECT SEND_REPORT,SENDER,SENDER_TITLE,TO_MAIL,SUBJECT,HIDE_ACK,
+                         DAILY,ON_DAY,TLS,SERVER,PORT,LOGIN,LOGIN_USER FROM EMAIL WHERE 
+                         ID = 0");
+$sth->execute();
+$row = $sth->fetch();
+
+$job_enabled = $row['SEND_REPORT'];
+$job_recipients = $row['TO_MAIL'];
+$job_subject = $row['SUBJECT'];
+
 // Is this a POST ?
 $message = '' ;
 if ($_SERVER['REQUEST_METHOD'] == "POST") {
@@ -93,6 +103,15 @@ if ( $cert_hide ) {
 } else {
    $cert_hideN = 'checked';
 };
+
+$job_enableY = '';
+$job_enableN = '';
+if ( $job_enabled ) {
+   $job_enableY = 'checked';
+} else {
+   $job_enableN = 'checked';
+};
+
 
 // Build select options for interval
 // Array of settings menu links
