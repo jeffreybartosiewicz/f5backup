@@ -138,7 +138,12 @@ class Reports(object):
       if not email_settings or not email_settings["send_report"]:
          self.log.info("Certificate email reports are disabled")
          return
-      
+
+      today = time.localtime().tm_wday
+      if not email_settings["daily"] and email_settings["on_day"] != today:
+         self.log.info("No certificate report is scheduled for today")
+         return
+
       if email_settings['login']:
          self.log.debug('Reporting, decrypting email password.')
          encryption = EncryptionManager(
@@ -147,11 +152,6 @@ class Reports(object):
          email_settings['login_pass'] = encryption.decrypt(
             email_settings['login_crypt']
          )
-
-      today = time.localtime().tm_wday
-      if not settings["daily"] and settings["on_day"] != today:
-         self.log.info("No certificate report is scheduled for today")
-         return
 
       # build device dict
       self.log.debug('Email prepare, building device list.')
