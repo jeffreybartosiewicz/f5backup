@@ -7,6 +7,109 @@ include("include/dbcore.php");
 include("include/header.php");
 include("include/menu.php");
 
+$script = <<<EOD
+\n<script>
+// Filter rows using all column filter inputs simultaneously
+function filterTable() {
+   const filters = Array.from(document.querySelectorAll("#certTable .col-filter")).map(input => ({
+      colIndex: parseInt(input.dataset.col, 10),
+      value: input.value.trim().toLowerCase()
+   }));
+
+   const rows = document.querySelectorAll("#certTable tbody tr");
+   let visibleIndex = 0;
+
+   rows.forEach(row => {
+      const cb = row.querySelector('input[type="checkbox"]');
+      const isMatch = filters.every(filter => {
+         if (!filter.value) return true;
+         const cellText = row.cells[filter.colIndex].innerText.trim().toLowerCase();
+         return cellText.includes(filter.value);
+      });
+
+      if (isMatch) {
+         row.style.display = "";
+         row.className = (visibleIndex % 2 === 0) ? "odd" : "even";
+         if (cb) cb.disabled = false;
+         visibleIndex++;
+      } else {
+         row.style.display = "none";
+         if (cb) cb.disabled = true;
+      }
+   });
+}
+
+// Toggle only currently visible checkboxes from the header
+function toggleAll(source) {
+   const rows = document.querySelectorAll("#certTable tbody tr");
+   rows.forEach(row => {
+      const cb = row.querySelector('input[type="checkbox"]');
+      if (!cb) return;
+
+      if (source.checked) {
+         // Only check rows that are currently visible
+         if (row.style.display !== "none") {
+            cb.checked = true;
+         }
+      } else {
+         // Uncheck ALL rows, including hidden ones
+         cb.checked = false;
+      }
+   });
+}
+
+// Sort table by column index and re-apply odd/even styling to visible rows
+let sortDirections = {};
+function sortTable(colIndex) {
+   const table = document.getElementById("certTable");
+   const tbody = table.tBodies[0];
+   const rows = Array.from(tbody.rows);
+   
+   sortDirections[colIndex] = !sortDirections[colIndex];
+   const asc = sortDirections[colIndex];
+
+   rows.sort((rowA, rowB) => {
+      const cellA = rowA.cells[colIndex].innerText.trim().toLowerCase();
+      const cellB = rowB.cells[colIndex].innerText.trim().toLowerCase();
+      
+      if (!isNaN(cellA) && !isNaN(cellB) && cellA !== "" && cellB !== "") {
+         return asc ? cellA - cellB : cellB - cellA;
+      }
+      return asc ? cellA.localeCompare(cellB) : cellB.localeCompare(cellA);
+   });
+
+   let visibleIndex = 0;
+   rows.forEach(row => {
+      tbody.appendChild(row);
+      if (row.style.display !== "none") {
+         row.className = (visibleIndex % 2 === 0) ? "odd" : "even";
+         visibleIndex++;
+      }
+   });
+}
+// Sync #selectAll checkbox state when individual checkboxes are clicked
+document.querySelector("#certTable tbody").addEventListener("change", function(e) {
+   if (e.target && e.target.type === "checkbox") {
+      const selectAll = document.getElementById("selectAll");
+
+      if (!e.target.checked) {
+         // Immediately uncheck master box if any single box is unchecked
+         selectAll.checked = false;
+      } else {
+         // Optional: Automatically check master box if ALL visible checkboxes are now checked
+         const visibleCheckboxes = Array.from(
+            document.querySelectorAll("#certTable tbody tr")
+         )
+            .filter(row => row.style.display !== "none")
+            .map(row => row.querySelector('input[type="checkbox"]'))
+            .filter(Boolean);
+
+         selectAll.checked = visibleCheckboxes.length > 0 && visibleCheckboxes.every(cb => cb.checked);
+      }
+   }
+});
+</script>
+EOD;
 
 # Make device array
 $sth = $dbcore->query("SELECT NAME,ID FROM DEVICES ORDER BY NAME");
@@ -47,11 +150,11 @@ if (isset($_GET["id"]) && is_numeric($_GET["id"])) {
    $expire = gmdate('Y-m-d H:i',$row['EXPIRE']);
    if ($row['EXPIRE'] <= $time) {
    // If cert is expired then make bold red
-      $expire = "<strong class=\"error\">$expire (Expired)<strong>";
+      $expire = "<strong class=\"error\">$expire (Expired)<\strong>";
    } elseif ( ($row['EXPIRE'] - $time) <= 2592000) {
    //Or if cert is expiring within 30 days
       $days = intval(($row['EXPIRE'] - $time) / 86400);
-      $expire = "<strong class=\"warning\">$expire (Expires in $days days)<strong>";
+      $expire = "<strong class=\"warning\">$expire (Expires in $days days)<\strong>";
    };
 
    // Is this a POST ?
@@ -79,7 +182,7 @@ if (isset($_GET["id"]) && is_numeric($_GET["id"])) {
          $ack = $_POST['ack'];
          $message = "<p>Cert acknowledgement updated.</p>";
       } catch (Exception $e) {
-         if ( $dbcore->inTransaction ) { $dbcore->rollBack(); };
+         if ( $dbcore->inTransaction() ) { $dbcore->rollBack(); };
          $message = '<p class="error">Error: '.$e->getMessage().'</p>';
       };
    };
@@ -170,10 +273,10 @@ EOD;
       $expire = gmdate('Y-m-d H:i',$row['EXPIRE']);
       if ($row['EXPIRE'] <= $time) {
       // If cert is expired then make bold red
-         $expire = "<strong class=\"error\">$expire<strong>";
+         $expire = "<strong class=\"error\">$expire<\strong>";
       } elseif ( ($row['EXPIRE'] - $time) <= 2592000) {
       //Or if cert is expiring within 30 days
-         $expire = "<strong class=\"warning\">$expire<strong>";
+         $expire = "<strong class=\"warning\">$expire<\strong>";
       };
       
       $contents .= "\t\t\t\t\t\t\t<tr class=\"$class\"><td><input type='checkbox' name='selected[]' value='$id'></td>";
@@ -184,10 +287,12 @@ EOD;
    $contents .= <<<EOD
             </tbody>
          </table>
-         <input type='submit' name='submit' value='Update'>
+         <input type='submit' name='submit' value='Acknowledge'>
+         <input type='submit' name='submit' value='Delete'>
       </form>
 
 EOD;
+   $contents .= $script;
 };
 # Page HTML
 ?>
@@ -200,90 +305,7 @@ echo $contents;
 
 echo "</div>";
 include("include/footer.php");
-if (!(isset($_GET["id"]) && is_numeric($_GET["id"]))) { 
-   echo <<<EOD
-\n<script>
-// Filter rows using all column filter inputs simultaneously
-function filterTable() {
-   const filters = Array.from(document.querySelectorAll("#certTable .col-filter")).map(input => ({
-      colIndex: parseInt(input.dataset.col, 10),
-      value: input.value.trim().toLowerCase()
-   }));
 
-   const rows = document.querySelectorAll("#certTable tbody tr");
-   let visibleIndex = 0;
-
-   rows.forEach(row => {
-      const cb = row.querySelector('input[type="checkbox"]');
-      const isMatch = filters.every(filter => {
-         if (!filter.value) return true;
-         const cellText = row.cells[filter.colIndex].innerText.trim().toLowerCase();
-         return cellText.includes(filter.value);
-      });
-
-      if (isMatch) {
-         row.style.display = "";
-         row.className = (visibleIndex % 2 === 0) ? "odd" : "even";
-         if (cb) cb.disabled = false;
-         visibleIndex++;
-      } else {
-         row.style.display = "none";
-         if (cb) cb.disabled = true;
-      }
-   });
-}
-
-// Toggle only currently visible checkboxes from the header
-function toggleAll(source) {
-   const rows = document.querySelectorAll("#certTable tbody tr");
-   rows.forEach(row => {
-      const cb = row.querySelector('input[type="checkbox"]');
-      if (!cb) return;
-
-      if (source.checked) {
-         // Only check rows that are currently visible
-         if (row.style.display !== "none") {
-            cb.checked = true;
-         }
-      } else {
-         // Uncheck ALL rows, including hidden ones
-         cb.checked = false;
-      }
-   });
-}
-
-// Sort table by column index and re-apply odd/even styling to visible rows
-let sortDirections = {};
-function sortTable(colIndex) {
-   const table = document.getElementById("certTable");
-   const tbody = table.tBodies[0];
-   const rows = Array.from(tbody.rows);
-   
-   sortDirections[colIndex] = !sortDirections[colIndex];
-   const asc = sortDirections[colIndex];
-
-   rows.sort((rowA, rowB) => {
-      const cellA = rowA.cells[colIndex].innerText.trim().toLowerCase();
-      const cellB = rowB.cells[colIndex].innerText.trim().toLowerCase();
-      
-      if (!isNaN(cellA) && !isNaN(cellB) && cellA !== "" && cellB !== "") {
-         return asc ? cellA - cellB : cellB - cellA;
-      }
-      return asc ? cellA.localeCompare(cellB) : cellB.localeCompare(cellA);
-   });
-
-   let visibleIndex = 0;
-   rows.forEach(row => {
-      tbody.appendChild(row);
-      if (row.style.display !== "none") {
-         row.className = (visibleIndex % 2 === 0) ? "odd" : "even";
-         visibleIndex++;
-      }
-   });
-}
-</script>
-EOD;
-}
 /* Close DB  */
 $dbcore = null;
 $dbh = null;
