@@ -200,7 +200,8 @@ echo $contents;
 
 echo "</div>";
 include("include/footer.php");
-echo <<<EOD
+if (!(isset($_GET["id"]) && is_numeric($_GET["id"]))) { 
+   echo <<<EOD
 \n<script>
 // Filter rows using all column filter inputs simultaneously
 function filterTable() {
@@ -282,6 +283,7 @@ function sortTable(colIndex) {
 }
 </script>
 EOD;
+}
 /* Close DB  */
 $dbcore = null;
 $dbh = null;
