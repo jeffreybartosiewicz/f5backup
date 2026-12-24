@@ -213,7 +213,7 @@ function filterTable() {
    let visibleIndex = 0;
 
    rows.forEach(row => {
-      // Row must match every non-empty column filter
+      const cb = row.querySelector('input[type="checkbox"]');
       const isMatch = filters.every(filter => {
          if (!filter.value) return true;
          const cellText = row.cells[filter.colIndex].innerText.trim().toLowerCase();
@@ -223,9 +223,11 @@ function filterTable() {
       if (isMatch) {
          row.style.display = "";
          row.className = (visibleIndex % 2 === 0) ? "odd" : "even";
+         if (cb) cb.disabled = false;
          visibleIndex++;
       } else {
          row.style.display = "none";
+         if (cb) cb.disabled = true;
       }
    });
 }
