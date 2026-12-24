@@ -94,51 +94,20 @@ if (isset($_GET["id"]) && is_numeric($_GET["id"])) {
    };
    
    $contents = <<<EOD
-<form action="certs.php?id=$id" method="post">
+   <form action="certs.php?id=$id" method="post">
    $message
-   <table class="pagelet_table" id="certTable">
-      <thead>
-         <tr class="pglt_tb_hdr">
-            <th><input type="checkbox" id="selectAll" onclick="toggleAll(this)"></th>
-            <th onclick="sortTable(1)" style="cursor:pointer;">Info &#x2195;</th>
-            <th onclick="sortTable(2)" style="cursor:pointer;">Value &#x2195;</th>
-         </tr>
-      </thead>
-      <tbody>
-         <tr class="odd">
-            <td><input type="checkbox" name="selected[]" value="name"></td>
-            <td>Name</td>
-            <td>$name</td>
-         </tr>
-         <tr class="even">
-            <td><input type="checkbox" name="selected[]" value="device"></td>
-            <td>Device</td>
-            <td><a href="devices.php?page=device&id=$device">$devname</a></td>
-         </tr>
-         <tr class="odd">
-            <td><input type="checkbox" name="selected[]" value="issuer"></td>
-            <td>Issuer</td>
-            <td>$issuer</td>
-         </tr>
-         <tr class="even">
-            <td><input type="checkbox" name="selected[]" value="expire"></td>
-            <td>Expiration Date (GMT)</td>
-            <td>$expire</td>
-         </tr>      
-         <tr class="odd">
-            <td><input type="checkbox" name="selected[]" value="sn"></td>
-            <td>Serial #</td>
-            <td>$sn</td>
-         </tr>
-         <tr class="even">
-            <td><input type="checkbox" name="selected[]" value="key"></td>
-            <td>Key Length</td>
-            <td>$key</td>
-         </tr>
-         <tr class="odd">
-            <td><input type="checkbox" name="selected[]" value="subject"></td>
-            <td>Subject</td>
-            <td><pre>
+   <table class="pagelet_table">
+      <tr class="pglt_tb_hdr"><td>Info</td><td>Value</td></tr>
+      <tr class="odd"><td>Name</td><td>$name</td></tr>
+      <tr class="even">
+         <td>Device</td>
+         <td><a href="devices.php?page=device&id=$device">$devname</a></td>
+      </tr>
+      <tr class="odd"><td>Issuer</td><td>$issuer</td></tr>
+      <tr class="even"><td>Expiration Date (GMT)</td><td>$expire</td></tr>      
+      <tr class="odd"><td>Serial #</td><td>$sn</td></tr>
+      <tr class="even"><td>Key Length</td><td>$key</td></tr>
+      <tr class="odd"><td>Subject</td><td><pre>
 C=$sub_c
 S=$sub_s
 L=$sub_l
@@ -146,19 +115,68 @@ O=$sub_o
 OU=$sub_ou
 CN=$sub_cn
 </pre></td>
-         </tr>
-         <tr class="even">
-            <td><input type="checkbox" name="selected[]" value="ack"></td>
-            <td>Acknowledge Cert</td>
-            <td>
-               <input type="radio" name="ack" value="1" $ackY>Yes
-               <input type="radio" name="ack" value="0" $ackN>No
-            </td>
-         </tr>
-      </tbody>
+      </tr>
+      <tr class="even">
+         <td>Acknowledge Cert</td>
+         <td>
+         <input type="radio" name="ack" value="1" $ackY>Yes
+         <input type="radio" name="ack" value="0" $ackN>No
+         </td>
+      </tr>
    </table>
-   <input type="submit" name="submit" value="Update">
-</form>
+   <input type="submit"name="submit"value="Update">
+   </form>\n
+EOD;
+} else {
+// Else get all certs
+   // If not present device list
+   $contents = <<<EOD
+      <form action="certs.php" method="post">
+         <table class=\"pagelet_table\">\n";
+            <thead>
+               <tr class="pglt_tb_hdr">
+                  <th><input type="checkbox" id="selectAll" onclick="toggleAll(this)"></th>
+                  <th onclick="sortTable(1)" style="cursor:pointer;">Cert Name &#x2195;</th>
+                  <th onclick="sortTable(2)" style="cursor:pointer;">Device &#x2195;</th>
+                  <th onclick="sortTable(3)" style="cursor:pointer;">CN &#x2195;</th>
+                  <th onclick="sortTable(4)" style="cursor:pointer;">Expiration (GMT) &#x2195;</th>
+               </tr>
+            </thead>
+EOD;
+
+   // Get list of certs from DB
+   $sql = "SELECT ID,NAME,DEVICE,SUB_CN,EXPIRE FROM CERTS ORDER BY EXPIRE";
+
+   // loop through array to make cert table
+   $count = 1;
+   $time = time();
+   foreach ($dbcore->query($sql) as $row) {
+      $id = $row['ID'];
+      $name = $row['NAME'];
+      $device = $row['DEVICE'];
+      $devname = $devarray[$device];
+      $cn = $row['SUB_CN'];
+      $class = "even";
+      if ($count & 1 ) {$class = "odd";};
+
+      $expire = gmdate('Y-m-d H:i',$row['EXPIRE']);
+      if ($row['EXPIRE'] <= $time) {
+      // If cert is expired then make bold red
+         $expire = "<strong class=\"error\">$expire<strong>";
+      } elseif ( ($row['EXPIRE'] - $time) <= 2592000) {
+      //Or if cert is expiring within 30 days
+         $expire = "<strong class=\"warning\">$expire<strong>";
+      };
+      
+      $contents .= "\t\t<tr class=\"$class\"><td><input type='checkbox' name='selected[]' value='name'></td>";
+      $contents .= "<td><a href=\"certs.php?id=$id\">$name</a>";
+      $contents .= "<td><a href=\"devices.php?page=device&id=$device\">$devname</a></td><td>$cn</td><td>$expire</td></tr>\n";
+      $count++;
+   };
+   $contents .= "\t\t</table>\n";
+   $contents .= "\t<input type='submit' name='submit' value='Update'>";
+   $contents .= "\t</form>\n";
+   $contents = <<<EOD
 <script>
 // Toggle all checkboxes from the header
 function toggleAll(source) {
@@ -194,45 +212,8 @@ function sortTable(colIndex) {
       tbody.appendChild(row);
    });
 }
-</script>\n
+</script>
 EOD;
-} else {
-// Else get all certs
-   // If not present device list
-   $contents = "\t\t<table class=\"pagelet_table\">\n";
-   $contents .= "\t\t<tr class=\"pglt_tb_hdr\"><td>Cert Name</td><td>Device</td>";
-   $contents .= "<td>CN</td><td>Expiration (GMT)</td></tr>\n";
-
-   // Get list of certs from DB
-   $sql = "SELECT ID,NAME,DEVICE,SUB_CN,EXPIRE FROM CERTS ORDER BY EXPIRE";
-    
-
-   // loop through array to make cert table
-   $count = 1;
-   $time = time();
-   foreach ($dbcore->query($sql) as $row) {
-      $id = $row['ID'];
-      $name = $row['NAME'];
-      $device = $row['DEVICE'];
-      $devname = $devarray[$device];
-      $cn = $row['SUB_CN'];
-      $class = "even";
-      if ($count & 1 ) {$class = "odd";};
-
-      $expire = gmdate('Y-m-d H:i',$row['EXPIRE']);
-      if ($row['EXPIRE'] <= $time) {
-      // If cert is expired then make bold red
-         $expire = "<strong class=\"error\">$expire<strong>";
-      } elseif ( ($row['EXPIRE'] - $time) <= 2592000) {
-      //Or if cert is expiring within 30 days
-         $expire = "<strong class=\"warning\">$expire<strong>";
-      };
-      
-      $contents .= "\t\t<tr class=\"$class\"><td><a href=\"certs.php?id=$id\">$name</a>";
-      $contents .= "<td><a href=\"devices.php?page=device&id=$device\">$devname</a></td><td>$cn</td><td>$expire</td></tr>\n";
-      $count++;
-   };
-   $contents .= "\t\t</table>\n";
 };
 # Page HTML
 ?>
