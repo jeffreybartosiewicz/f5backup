@@ -150,11 +150,11 @@ if (isset($_GET["id"]) && is_numeric($_GET["id"])) {
    $expire = gmdate('Y-m-d H:i',$row['EXPIRE']);
    if ($row['EXPIRE'] <= $time) {
    // If cert is expired then make bold red
-      $expire = "<strong class=\"error\">$expire (Expired)<\\strong>";
+      $expire = "<strong class=\"error\">$expire (Expired)</strong>";
    } elseif ( ($row['EXPIRE'] - $time) <= 2592000) {
    //Or if cert is expiring within 30 days
       $days = intval(($row['EXPIRE'] - $time) / 86400);
-      $expire = "<strong class=\"warning\">$expire (Expires in $days days)<\\strong>";
+      $expire = "<strong class=\"warning\">$expire (Expires in $days days)</strong>";
    };
 
    // Is this a POST ?
@@ -281,10 +281,10 @@ EOD;
       $expire = gmdate('Y-m-d H:i',$row['EXPIRE']);
       if ($row['EXPIRE'] <= $time) {
       // If cert is expired then make bold red
-         $expire = "<strong class=\"error\">$expire<\\strong>";
+         $expire = "<strong class=\"error\">$expire</strong>";
       } elseif ( ($row['EXPIRE'] - $time) <= 2592000) {
       //Or if cert is expiring within 30 days
-         $expire = "<strong class=\"warning\">$expire<\\strong>";
+         $expire = "<strong class=\"warning\">$expire</strong>";
       };
       
       $contents .= "\t\t\t\t\t\t\t<tr class=\"$class\"><td><input type='checkbox' name='selected[]' value='$id'></td>";
@@ -296,7 +296,8 @@ EOD;
             </tbody>
          </table>
          <input type='submit' name='submit' value='Acknowledge'>
-         <input type='submit' name='submit' value='Delete' onclick="return confirm('Delete the selected certificate records? This does not delete certificates from the F5 devices.');">
+         <input type='submit' name='submit' value='Delete' 
+            onclick="return confirm('Are you sure you want to delete the selected certificate records?\n\nThis action only removes records from the local database. Certificates still present on the F5 devices will be rediscovered during the next successful certificate collection.');">
       </form>
 
 EOD;

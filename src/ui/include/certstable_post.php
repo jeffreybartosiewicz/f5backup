@@ -62,8 +62,14 @@ try {
 
    // Commit database changes
     $dbcore->commit();
-
-    $message = "<p>$affected certificate record(s) $action.</p>";
+    switch ($action) {
+        case 'acknowledged':
+            $message = "<p>Successfully acknowledged $affected certificate record(s).</p>";
+            break;
+        case 'deleted':
+            $message = "<p>Successfully deleted $affected certificate record(s) from the local database.</p>";
+            break;
+    }
 
 } catch (Exception $e) {
     if ($dbcore->inTransaction()) {
