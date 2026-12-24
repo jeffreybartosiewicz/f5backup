@@ -231,10 +231,15 @@ CN=$sub_cn
    </form>\n
 EOD;
 } else {
+   $message = '' ;
+   if ($_SERVER['REQUEST_METHOD'] == "POST") {
+      include("include/certstable_post.php");
+   }
 // Else get all certs
    // If not present device list
    $contents = <<<EOD
       <form action="certs.php" method="post">
+         $message
          <table class="pagelet_table" id="certTable">
             <thead>
                <tr class="pglt_tb_hdr">
@@ -269,7 +274,7 @@ EOD;
       $device = $row['DEVICE'];
       $devname = $devarray[$device];
       $cn = $row['SUB_CN'];
-      $ack = $row['ACK'];
+      $ack = $row['ACK'] ? 'Yes' : 'No';
       $class = "even";
       if ($count & 1 ) {$class = "odd";};
 
@@ -291,7 +296,7 @@ EOD;
             </tbody>
          </table>
          <input type='submit' name='submit' value='Acknowledge'>
-         <input type='submit' name='submit' value='Delete'>
+         <input type='submit' name='submit' value='Delete' onclick="return confirm('Delete the selected certificate records? This does not delete certificates from the F5 devices.');">
       </form>
 
 EOD;
