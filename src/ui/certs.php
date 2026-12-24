@@ -150,11 +150,11 @@ if (isset($_GET["id"]) && is_numeric($_GET["id"])) {
    $expire = gmdate('Y-m-d H:i',$row['EXPIRE']);
    if ($row['EXPIRE'] <= $time) {
    // If cert is expired then make bold red
-      $expire = "<strong class=\"error\">$expire (Expired)<\strong>";
+      $expire = "<strong class=\"error\">$expire (Expired)<\\strong>";
    } elseif ( ($row['EXPIRE'] - $time) <= 2592000) {
    //Or if cert is expiring within 30 days
       $days = intval(($row['EXPIRE'] - $time) / 86400);
-      $expire = "<strong class=\"warning\">$expire (Expires in $days days)<\strong>";
+      $expire = "<strong class=\"warning\">$expire (Expires in $days days)<\\strong>";
    };
 
    // Is this a POST ?
@@ -250,6 +250,7 @@ EOD;
                   <th><input type="text" class="col-filter" data-col="2" onkeyup="filterTable()" onkeydown="if(event.key==='Enter') event.preventDefault();" placeholder="Filter Device..." style="width:95%;"></th>
                   <th><input type="text" class="col-filter" data-col="3" onkeyup="filterTable()" onkeydown="if(event.key==='Enter') event.preventDefault();" placeholder="Filter CN..." style="width:95%;"></th>
                   <th><input type="text" class="col-filter" data-col="4" onkeyup="filterTable()" onkeydown="if(event.key==='Enter') event.preventDefault();" placeholder="Filter Date..." style="width:95%;"></th>
+                  <th><input type="text" class="col-filter" data-col="5" onkeyup="filterTable()" onkeydown="if(event.key==='Enter') event.preventDefault();" placeholder="Filter Ack..." style="width:95%;"></th>
                </tr>
             </thead>
             <tbody>\n
@@ -273,15 +274,15 @@ EOD;
       $expire = gmdate('Y-m-d H:i',$row['EXPIRE']);
       if ($row['EXPIRE'] <= $time) {
       // If cert is expired then make bold red
-         $expire = "<strong class=\"error\">$expire<\strong>";
+         $expire = "<strong class=\"error\">$expire<\\strong>";
       } elseif ( ($row['EXPIRE'] - $time) <= 2592000) {
       //Or if cert is expiring within 30 days
-         $expire = "<strong class=\"warning\">$expire<\strong>";
+         $expire = "<strong class=\"warning\">$expire<\\strong>";
       };
       
       $contents .= "\t\t\t\t\t\t\t<tr class=\"$class\"><td><input type='checkbox' name='selected[]' value='$id'></td>";
       $contents .= "<td><a href=\"certs.php?id=$id\">$name</a>";
-      $contents .= "<td><a href=\"devices.php?page=device&id=$device\">$devname</a></td><td>$cn</td><td>$expire</td></tr>\n";
+      $contents .= "<td><a href=\"devices.php?page=device&id=$device\">$devname</a></td><td>$cn</td><td>$expire</td><td>ACK</td></tr>\n";
       $count++;
    };
    $contents .= <<<EOD
