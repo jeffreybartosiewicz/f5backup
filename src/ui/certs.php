@@ -296,8 +296,7 @@ EOD;
             </tbody>
          </table>
          <input type='submit' name='submit' value='Acknowledge'>
-         <input type='submit' name='submit' value='Delete' 
-            onclick="return confirm('Are you sure you want to delete the selected certificate records?\n\nThis action only removes records from the local database. Certificates still present on the F5 devices will be rediscovered during the next successful certificate collection.');">
+         <input type='submit' name='submit' value='Delete' onclick="return confirm('This action only removes records from the local database.\\n\\nCertificates still present on the F5 devices will be rediscovered during the next successful certificate collection.\\n\\nAre you sure you want to delete the selected certificate records?');">
       </form>
 
 EOD;
