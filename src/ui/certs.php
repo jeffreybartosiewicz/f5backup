@@ -132,7 +132,7 @@ EOD;
    // If not present device list
    $contents = <<<EOD
       <form action="certs.php" method="post">
-         <table class=\"pagelet_table\">
+         <table class="pagelet_table" id="certTable">
             <thead>
                <tr class="pglt_tb_hdr">
                   <th><input type="checkbox" id="selectAll" onclick="toggleAll(this)"></th>
@@ -140,6 +140,13 @@ EOD;
                   <th onclick="sortTable(2)" style="cursor:pointer;">Device &#x2195;</th>
                   <th onclick="sortTable(3)" style="cursor:pointer;">CN &#x2195;</th>
                   <th onclick="sortTable(4)" style="cursor:pointer;">Expiration (GMT) &#x2195;</th>
+               </tr>
+               <tr class="pglt_tb_filter">
+                  <th></th>
+                  <th><input type="text" class="col-filter" data-col="1" onkeyup="filterTable()" onkeydown="if(event.key==='Enter') event.preventDefault();" placeholder="Filter Cert..." style="width:95%;"></th>
+                  <th><input type="text" class="col-filter" data-col="2" onkeyup="filterTable()" onkeydown="if(event.key==='Enter') event.preventDefault();" placeholder="Filter Device..." style="width:95%;"></th>
+                  <th><input type="text" class="col-filter" data-col="3" onkeyup="filterTable()" onkeydown="if(event.key==='Enter') event.preventDefault();" placeholder="Filter CN..." style="width:95%;"></th>
+                  <th><input type="text" class="col-filter" data-col="4" onkeyup="filterTable()" onkeydown="if(event.key==='Enter') event.preventDefault();" placeholder="Filter Date..." style="width:95%;"></th>
                </tr>
             </thead>
             <tbody>\n
@@ -169,7 +176,7 @@ EOD;
          $expire = "<strong class=\"warning\">$expire<strong>";
       };
       
-      $contents .= "\t\t\t\t\t<tr class=\"$class\"><td><input type='checkbox' name='selected[]' value='$name'></td>";
+      $contents .= "\t\t\t\t\t\t\t<tr class=\"$class\"><td><input type='checkbox' name='selected[]' value='$id'></td>";
       $contents .= "<td><a href=\"certs.php?id=$id\">$name</a>";
       $contents .= "<td><a href=\"devices.php?page=device&id=$device\">$devname</a></td><td>$cn</td><td>$expire</td></tr>\n";
       $count++;
@@ -195,20 +202,52 @@ echo "</div>";
 include("include/footer.php");
 echo <<<EOD
 \n<script>
-// Toggle all checkboxes from the header
-function toggleAll(source) {
-   const checkboxes = document.querySelectorAll('#certTable tbody input[type="checkbox"]');
-   checkboxes.forEach(cb => cb.checked = source.checked);
+// Filter rows using all column filter inputs simultaneously
+function filterTable() {
+   const filters = Array.from(document.querySelectorAll("#certTable .col-filter")).map(input => ({
+      colIndex: parseInt(input.dataset.col, 10),
+      value: input.value.trim().toLowerCase()
+   }));
+
+   const rows = document.querySelectorAll("#certTable tbody tr");
+   let visibleIndex = 0;
+
+   rows.forEach(row => {
+      // Row must match every non-empty column filter
+      const isMatch = filters.every(filter => {
+         if (!filter.value) return true;
+         const cellText = row.cells[filter.colIndex].innerText.trim().toLowerCase();
+         return cellText.includes(filter.value);
+      });
+
+      if (isMatch) {
+         row.style.display = "";
+         row.className = (visibleIndex % 2 === 0) ? "odd" : "even";
+         visibleIndex++;
+      } else {
+         row.style.display = "none";
+      }
+   });
 }
 
-// Sort table by column index and re-apply odd/even row styling
+// Toggle only currently visible checkboxes from the header
+function toggleAll(source) {
+   const rows = document.querySelectorAll("#certTable tbody tr");
+   rows.forEach(row => {
+      if (row.style.display !== "none") {
+         const cb = row.querySelector('input[type="checkbox"]');
+         if (cb) cb.checked = source.checked;
+      }
+   });
+}
+
+// Sort table by column index and re-apply odd/even styling to visible rows
 let sortDirections = {};
 function sortTable(colIndex) {
    const table = document.getElementById("certTable");
    const tbody = table.tBodies[0];
    const rows = Array.from(tbody.rows);
    
-   // Toggle ascending/descending
    sortDirections[colIndex] = !sortDirections[colIndex];
    const asc = sortDirections[colIndex];
 
@@ -216,17 +255,19 @@ function sortTable(colIndex) {
       const cellA = rowA.cells[colIndex].innerText.trim().toLowerCase();
       const cellB = rowB.cells[colIndex].innerText.trim().toLowerCase();
       
-      // Handle numeric sorting (e.g., Key Length)
       if (!isNaN(cellA) && !isNaN(cellB) && cellA !== "" && cellB !== "") {
          return asc ? cellA - cellB : cellB - cellA;
       }
       return asc ? cellA.localeCompare(cellB) : cellB.localeCompare(cellA);
    });
 
-   // Re-append sorted rows and fix zebra striping
-   rows.forEach((row, index) => {
-      row.className = (index % 2 === 0) ? "odd" : "even";
+   let visibleIndex = 0;
+   rows.forEach(row => {
       tbody.appendChild(row);
+      if (row.style.display !== "none") {
+         row.className = (visibleIndex % 2 === 0) ? "odd" : "even";
+         visibleIndex++;
+      }
    });
 }
 </script>
