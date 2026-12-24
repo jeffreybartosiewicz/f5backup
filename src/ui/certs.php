@@ -258,7 +258,7 @@ EOD;
 EOD;
 
    // Get list of certs from DB
-   $sql = "SELECT ID,NAME,DEVICE,SUB_CN,EXPIRE FROM CERTS ORDER BY EXPIRE";
+   $sql = "SELECT ID,NAME,DEVICE,SUB_CN,EXPIRE,ACK FROM CERTS ORDER BY EXPIRE";
 
    // loop through array to make cert table
    $count = 1;
@@ -269,6 +269,7 @@ EOD;
       $device = $row['DEVICE'];
       $devname = $devarray[$device];
       $cn = $row['SUB_CN'];
+      $ack = $row['ACK'];
       $class = "even";
       if ($count & 1 ) {$class = "odd";};
 
@@ -283,7 +284,7 @@ EOD;
       
       $contents .= "\t\t\t\t\t\t\t<tr class=\"$class\"><td><input type='checkbox' name='selected[]' value='$id'></td>";
       $contents .= "<td><a href=\"certs.php?id=$id\">$name</a>";
-      $contents .= "<td><a href=\"devices.php?page=device&id=$device\">$devname</a></td><td>$cn</td><td>$expire</td><td>ACK</td></tr>\n";
+      $contents .= "<td><a href=\"devices.php?page=device&id=$device\">$devname</a></td><td>$cn</td><td>$expire</td><td>$ack</td></tr>\n";
       $count++;
    };
    $contents .= <<<EOD
