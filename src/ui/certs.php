@@ -243,6 +243,7 @@ EOD;
                   <th onclick="sortTable(2)" style="cursor:pointer;">Device &#x2195;</th>
                   <th onclick="sortTable(3)" style="cursor:pointer;">CN &#x2195;</th>
                   <th onclick="sortTable(4)" style="cursor:pointer;">Expiration (GMT) &#x2195;</th>
+                  <th onclick="sortTable(5)" style="cursor:pointer;">Acknowledged &#x2195;</th>
                </tr>
                <tr class="pglt_tb_filter">
                   <th></th>
