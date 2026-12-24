@@ -236,9 +236,17 @@ function filterTable() {
 function toggleAll(source) {
    const rows = document.querySelectorAll("#certTable tbody tr");
    rows.forEach(row => {
-      if (row.style.display !== "none") {
-         const cb = row.querySelector('input[type="checkbox"]');
-         if (cb) cb.checked = source.checked;
+      const cb = row.querySelector('input[type="checkbox"]');
+      if (!cb) return;
+
+      if (source.checked) {
+         // Only check rows that are currently visible
+         if (row.style.display !== "none") {
+            cb.checked = true;
+         }
+      } else {
+         // Uncheck ALL rows, including hidden ones
+         cb.checked = false;
       }
    });
 }
