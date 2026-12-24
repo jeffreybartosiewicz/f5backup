@@ -142,7 +142,7 @@ EOD;
                   <th onclick="sortTable(4)" style="cursor:pointer;">Expiration (GMT) &#x2195;</th>
                </tr>
             </thead>
-            <tbody>
+            <tbody>\n
 EOD;
 
    // Get list of certs from DB
@@ -169,20 +169,12 @@ EOD;
          $expire = "<strong class=\"warning\">$expire<strong>";
       };
       
-      $contents .= "\t\t<tr class=\"$class\"><td><input type='checkbox' name='selected[]' value='$name'></td>";
+      $contents .= "\t\t\t\t\t<tr class=\"$class\"><td><input type='checkbox' name='selected[]' value='$name'></td>";
       $contents .= "<td><a href=\"certs.php?id=$id\">$name</a>";
       $contents .= "<td><a href=\"devices.php?page=device&id=$device\">$devname</a></td><td>$cn</td><td>$expire</td></tr>\n";
       $count++;
    };
    $contents .= <<<EOD
-               <tr class="even">
-                  <td><input type="checkbox" name="selected[]" value="ack"></td>
-                  <td>Acknowledge Cert</td>
-                  <td>
-                     <input type="radio" name="ack" value="1" $ackY>Yes
-                     <input type="radio" name="ack" value="0" $ackN>No
-                  </td>
-               </tr>
             </tbody>
          </table>
          <input type='submit' name='submit' value='Update'>
@@ -202,7 +194,7 @@ echo $contents;
 echo "</div>";
 include("include/footer.php");
 echo <<<EOD
-<script>
+\n<script>
 // Toggle all checkboxes from the header
 function toggleAll(source) {
    const checkboxes = document.querySelectorAll('#certTable tbody input[type="checkbox"]');
