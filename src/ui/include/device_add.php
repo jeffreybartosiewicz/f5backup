@@ -42,18 +42,32 @@ function bad_chars ($input) {
 	};
 };
 
+$name = "";
+$ip = "";
+$dns = false;
+$user = "";
+$password = "";
+$password2 = "";
+$device_status = 1;
+
 // If post then update DB
 if ($_SERVER['REQUEST_METHOD'] == "POST" && $_POST["change"] == "Add") {
 	// If input contains bad chars then give errors
+	$name = $_POST["name"];
 	$ip = $_POST["ip"];
 	$dns = isset($_POST["dns"]);
+	$user = $_POST["user"];
+	$password = $_POST["password"];
+	$password2 = $_POST["password2"];
+	$device_status = $_POST["device_status"];
 	
-    if ($contents .= validate_input() == "") {
+	$contents = validate_input();
+    if ($contents == "") {
 		if ($dns) { $ip = "NULL"; };
 		// If all checks pass then insert into DB
 		// Get encrypted password string
 		$pest = new PestJSON('http://127.0.0.1:5380');
-		$data = array('string' => $_POST["password"] );
+		$data = array('string' => $password );
 		$pass = $pest->post('/api/v1.0/crypto/encrypt/',$data);
 		$pass = $pass['result'];
 
@@ -61,13 +75,13 @@ if ($_SERVER['REQUEST_METHOD'] == "POST" && $_POST["change"] == "Add") {
 		$time = time();
 		$sth = $dbcore->prepare("INSERT INTO DEVICES ('NAME','IP','DATE_ADDED','CID_TIME','LAST_DATE','USERNAME','PASSWD','IS_ENABLED') 
 									VALUES (:name,:ip,$time,0,0,:user,:password,1)");
-		$sth->bindValue(':name',$_POST["name"]); 
+		$sth->bindValue(':name',$name); 
 		$sth->bindValue(':ip',$ip); 
-		$sth->bindValue(':user',$_POST["user"]);
+		$sth->bindValue(':user',$user);
 		$sth->bindValue(':password',$pass);
 		$sth->execute();
 		//};				
-		$contents .= "\t<p>Device has been added: ".$_POST["name"]."</p>\n";
+		$contents .= "\t<p>Device has been added: ".$name."</p>\n";
 	};
 } 
 
@@ -77,30 +91,30 @@ $contents .= <<<EOD
 		<tr class="pglt_tb_hdr"><td colspan="2">Add New Device</td></tr>
 		<tr class="odd">
 			<td>Device Name</td>
-			<td><input type="text" name="name" class="input" maxlength="50" value=""></td>
+			<td><input type="text" name="name" class="input" maxlength="50" value="$name"></td>
 		</tr>
 		<tr class="even">
 			<td>Use DNS name ?</td>
-			<td><input type="checkbox" name="dns" value="NULL"></td>
+			<td><input type="checkbox" name="dns" value="NULL" <?php if ($dns) echo "checked"; ?>></td>
 		</tr>
 		<tr class="odd">
 			<td>IP Address</td>
-			<td><input type="text" name="ip" id="ip" class="input" value=""></td>
+			<td><input type="text" name="ip" id="ip" class="input" value="$ip"></td>
 		</tr>
 		<tr class="even">
 			<td>Backup User Name</td>
-			<td><input type="text" name="user" size="15" maxlength="50" value=""></td>
+			<td><input type="text" name="user" size="15" maxlength="50" value="$user"></td>
 		</tr>
 		<tr class="odd"><td>Backup User Password</td>
-			<td><input type="password" name="password" class="input" maxlength="50" value=""></td>
+			<td><input type="password" name="password" class="input" maxlength="50" value="$password"></td>
 		</tr>
 		<tr class="even"><td>Confirm Password</td>
-			<td><input type="password" name="password2" class="input" maxlength="50" value=""></td>
+			<td><input type="password" name="password2" class="input" maxlength="50" value="$password2"></td>
 		</tr>
 		<tr class="odd"><td>Device Backup Status</td>
 			<td><select name="device_status">
-				<option value="0">DISABLED</option>
-				<option value="1" selected>ENABLED</option>
+				<option value="0" <?php if ($device_status == 0) echo "selected"; ?>>DISABLED</option>
+				<option value="1" <?php if ($device_status == 1) echo "selected"; ?>>ENABLED</option>
 			</select></td>
 		</tr>
 	</table>
