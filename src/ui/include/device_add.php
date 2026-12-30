@@ -1,5 +1,24 @@
 <?php
+require_once '/opt/f5backup/ui/include/PestJSON.php';
+
 $title = "Add Device";
+
+   // Validate required inputs
+    $required = array(
+        'name',
+        'dns',
+        'ip',
+        'user',
+        'password',
+        'password2',
+        'device_status'
+    );
+
+    foreach ($required as $key) {
+        if (!isset($_POST[$key]) || !is_string($_POST[$key])) {
+            throw new Exception("Missing or invalid input: $key");
+        }
+    }
 
 // Check for certain SQL chars
 function bad_chars ($input) {
@@ -10,10 +29,6 @@ function bad_chars ($input) {
 	};
 };
 
-$name = '';
-$ip = '';
-$dns = false;
-
 // If post then update DB
 if ($_SERVER['REQUEST_METHOD'] == "POST" && $_POST["change"] == "Add") {
 	// If input contains bad chars then give errors
@@ -23,47 +38,62 @@ if ($_SERVER['REQUEST_METHOD'] == "POST" && $_POST["change"] == "Add") {
 
 	if ( bad_chars($name) || bad_chars($ip)) {
 		$contents .= "Device name or IP address can't contain spaces or the following special characters: ' \" = % ; < > --";
-	} else {
+	} else if ($_POST["password"] != $_POST["password2"]) {
+        $contents .= "<p>Device User Passwords do not match!</p>"; 
+    } else {
 		if ($dns) { $ip = "NULL"; };
-			
-		// Are there any blank fields ?
-		if ($name != "" && $ip != "") {
-			// If all checks pass then insert into DB
-			//if ($error == 0) { 
-			$time = time();
-			$sth = $dbcore->prepare("INSERT INTO DEVICES ('NAME','IP','DATE_ADDED','CID_TIME','LAST_DATE') 
-										VALUES (:name,:ip,$time,0,0)");
-			$sth->bindValue(':name',$name); 
-			$sth->bindValue(':ip',$ip); 
-			$sth->execute();
-			//};				
-			$contents .= "\t<p>Device has been added: $name</p>\n";
-		} else {
-			// Else display error message
-			$contents .= "<p>One or more fields where blank.</p>";
-		};
+		// If all checks pass then insert into DB
+		// Get encrypted password string
+		$pest = new PestJSON('http://127.0.0.1:5380');
+		$data = array('string' => $_POST["password"] );
+		$pass = $pest->post('/api/v1.0/crypto/encrypt/',$data);
+		$pass = $pass['result'];
+
+		//if ($error == 0) { 
+		$time = time();
+		$sth = $dbcore->prepare("INSERT INTO DEVICES ('NAME','IP','DATE_ADDED','CID_TIME','LAST_DATE','USERNAME','PASSWD','IS_ENABLED') 
+									VALUES (:name,:ip,$time,0,0,:user,:password,1)");
+		$sth->bindValue(':name',$name); 
+		$sth->bindValue(':ip',$ip); 
+		$sth->bindValue(':user',$_POST["user"]);
+		$sth->bindValue(':password',$pass);
+		$sth->execute();
+		//};				
+		$contents .= "\t<p>Device has been added: $name</p>\n";
 	};
 } 
-if ($dns) {
-	$checked = ' checked';
-} else {
-	$checked = '';
-}
+
 $contents .= <<<EOD
 	<form action="devicemod.php?page=Add" method="post">
 	<table class="pagelet_table">
 		<tr class="pglt_tb_hdr"><td colspan="2">Add New Device</td></tr>
 		<tr class="odd">
 			<td>Device Name</td>
-			<td><input type="text" name="name" class="input" maxlength="50" value="$name"></td>
+			<td><input type="text" name="name" class="input" maxlength="50" value=""></td>
 		</tr>
 		<tr class="even">
 			<td>Use DNS name ?</td>
-			<td><input type="checkbox" name="dns" value="NULL"$checked></td>
+			<td><input type="checkbox" name="dns" value="NULL"></td>
 		</tr>
 		<tr class="odd">
 			<td>IP Address</td>
-			<td><input type="text" name="ip" id="ip" class="input" value="$ip"></td>
+			<td><input type="text" name="ip" id="ip" class="input" value=""></td>
+		</tr>
+		<tr class="even">
+			<td>Backup User Name</td>
+			<td><input type="text" name="user" size="15" maxlength="50" value=""></td>
+		</tr>
+		<tr class="odd"><td>Backup User Password</td>
+			<td><input type="password" name="password" class="input" maxlength="50" value=""></td>
+		</tr>
+		<tr class="even"><td>Confirm Password</td>
+			<td><input type="password" name="password2" class="input" maxlength="50" value=""></td>
+		</tr>
+		<tr class="odd"><td>Device Backup Status</td>
+			<td><select name="device_status">
+				<option value="0">DISABLED</option>
+				<option value="1" selected>ENABLED</option>
+			</select></td>
 		</tr>
 	</table>
 	<input type="submit" name="change" value="Add">
