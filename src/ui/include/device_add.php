@@ -17,7 +17,7 @@ function validate_input(){
 
 	// Check for required inputs
 	foreach ($required as $key) {
-        if (!isset($_POST[$key]) || !is_string($_POST[$key]) || trim($_POST[$key]) !== '') {
+        if (!isset($_POST[$key]) || !is_string($_POST[$key]) || trim($_POST[$key]) == '') {
             return "<p>Missing or invalid input</p>";
         }
     }
@@ -80,6 +80,13 @@ if ($_SERVER['REQUEST_METHOD'] == "POST" && $_POST["change"] == "Add") {
 		$sth->execute();
 		//};				
 		$contents .= "\t<p>Device has been added: ".$name."</p>\n";
+		$name = "";
+		$ip = "";
+		$dns = false;
+		$user = "";
+		$password = "";
+		$password2 = "";
+		$device_status = 1;
 	};
 } 
 
