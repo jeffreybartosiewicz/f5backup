@@ -72,11 +72,12 @@ if ($_SERVER['REQUEST_METHOD'] == "POST" && $_POST["change"] == "Add") {
 		//if ($error == 0) { 
 		$time = time();
 		$sth = $dbcore->prepare("INSERT INTO DEVICES ('NAME','IP','DATE_ADDED','CID_TIME','LAST_DATE','USERNAME','PASSWD','IS_ENABLED') 
-									VALUES (:name,:ip,$time,0,0,:user,:password,1)");
+									VALUES (:name,:ip,$time,0,0,:user,:password,:device_status)");
 		$sth->bindValue(':name',$name); 
 		$sth->bindValue(':ip',$ip); 
 		$sth->bindValue(':user',$user);
 		$sth->bindValue(':password',$pass);
+		$sth->bindValue(':device_status',$device_status); 
 		$sth->execute();
 		//};				
 		$contents .= "\t<p>Device has been added: ".$name."</p>\n";
