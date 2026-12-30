@@ -12,12 +12,12 @@ function validate_input(){
         'ip',
         'user',
         'password',
-        'password2',
+        'password2'
     );
 
 	// Check for required inputs
 	foreach ($required as $key) {
-        if (!isset($_POST[$key]) || !is_string($_POST[$key])) {
+        if (!isset($_POST[$key]) || !is_string($_POST[$key]) || trim($_POST[$key]) !== '') {
             return "<p>Missing or invalid input</p>";
         }
     }
