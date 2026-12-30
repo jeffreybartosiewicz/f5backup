@@ -48,7 +48,8 @@ if ($_SERVER['REQUEST_METHOD'] == "POST" && $_POST["change"] == "Add") {
 	$ip = $_POST["ip"];
 	$dns = isset($_POST["dns"]);
 
-    if ($contents .= validate_input() == "") {
+	$contents .= validate_input();
+    if ($contents == "") {
 		if ($dns) { $ip = "NULL"; };
 		// If all checks pass then insert into DB
 		// Get encrypted password string
