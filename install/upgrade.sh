@@ -257,6 +257,8 @@ main() {
         INSTALLED_VERSION=$(<"$BASE_DIR/VERSION")
     elif [[ -f "$BASE_DIR/version" ]]; then
         INSTALLED_VERSION=$(<"$BASE_DIR/version")
+    elif [[ -f "$BASE_DIR/version.txt" ]]; then
+        INSTALLED_VERSION=$(<"$BASE_DIR/version.txt")
     else
         INSTALLED_VERSION=unknown
         warn "Legacy version file not found."
@@ -350,12 +352,12 @@ main() {
     app_free=$(df -B1 --output=avail "$BASE_DIR" | tail -1)
     same_fs=no
     [[ $(stat -c %d "$BASE_DIR") != "$(stat -c %d "$ARCHIVE_DIR")" ]] || same_fs=yes
-    (( archive_free >= archive_bytes )) || validation_error "Insufficient space for legacy archive."
+    (( archive_free >= archive_bytes )) || validation_error "Insufficient space for legacy archive.\nAvailable: $(stat -c %d "$ARCHIVE_DIR")\nRequired:  $(stat -c %d "$BASE_DIR")"
     local reclaimed_bytes required_bytes
     reclaimed_bytes=$(du -s -B1 -- "$BASE_DIR" | cut -f1)
     required_bytes=$((persistent_bytes + INSTALL_ALLOWANCE_BYTES))
     [[ "$same_fs" != yes ]] || required_bytes=$((required_bytes + archive_bytes))
-    (( app_free + reclaimed_bytes >= required_bytes )) || validation_error "Insufficient estimated space for restored installation."
+    (( app_free + reclaimed_bytes >= required_bytes )) || validation_error "Insufficient estimated space for restored installation.\nAvailable: $((app_free + reclaimed_bytes))\nRequired: $required_bytes"
 
     if (( VALIDATION_ERRORS > 0 )); then
         printf 'Validation failed with %s error(s). Correct the above errors and try again.\n' "$VALIDATION_ERRORS" >&2
