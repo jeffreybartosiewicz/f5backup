@@ -102,7 +102,7 @@ if (is_numeric($ID)) {
 <form action="devices.php?page=device&id=$ID"method="post">
 	<table class="pagelet_table">
 		<tr class="pglt_tb_hdr"><td>Backup Setting</td><td>Value</td></tr>
-			<tr class="odd"><td>Backup Job Log Level</td>
+			<tr class="odd"><td>Device Backup Status</td>
 				<td><select name="device_status">
 $deviceStatus
 				</select></td>
