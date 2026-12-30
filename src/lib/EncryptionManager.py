@@ -1,6 +1,7 @@
 import sys
 import os
 from cryptography.fernet import Fernet
+from cryptography.fernet import InvalidToken
 
 class EncryptionManager:
     def __init__(self, master_key_path=f"{sys.path[0]}/.keystore/backup.key"):
@@ -23,7 +24,10 @@ class EncryptionManager:
         return self._fernet.encrypt(plaintext.encode()).decode()
 
     def decrypt(self, ciphertext):
-        return self._fernet.decrypt(ciphertext.encode()).decode()
+        try:
+            return self._fernet.decrypt(ciphertext.encode()).decode('utf-8')
+        except InvalidToken as exc:
+            raise RuntimeError("Unable to decrypt stored credential. Password may need to be re-entered.") from exc
 
     @staticmethod
     def generate_key(master_key_path):

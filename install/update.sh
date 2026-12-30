@@ -532,8 +532,30 @@ main() {
     for file in main ui; do
         [[ $(runuser -u "$BACKUP_USER" -- sqlite3 -bail "$BASE_DIR/db/$file.db" 'PRAGMA integrity_check;') == ok ]] || fail "Restored database integrity check failed: $file"
     done
-    [[ -s "$BASE_DIR/.keystore/backup.key.legacy" ]] || warn "Legacy key restoration failed. The original key remains in the upgrade archive."
+
+    stage "Database schema migration"
+
+    runuser -u "$BACKUP_USER" -- sqlite3 -bail "$BASE_DIR/db/main.db" <<'SQL' || fail "Database schema migration failed."
+BEGIN TRANSACTION;
+ALTER TABLE DEVICES ADD COLUMN USERNAME VARCHAR(100);
+ALTER TABLE DEVICES ADD COLUMN PASSWD VARCHAR(255);
+ALTER TABLE DEVICES ADD COLUMN IS_ENABLED BOOLEAN;
+UPDATE DEVICES SET USERNAME = (SELECT NAME FROM BACKUP_USER WHERE ID = 0), IS_ENABLED = 1;
+COMMIT;
+SQL
+
+    stage "Legacy credential migration"
     [[ $(sha256sum "$BASE_DIR/.keystore/backup.key") == "$new_key_hash" ]] || fail "New backup key validation failed."
+    if [[ -s "$BASE_DIR/.keystore/backup.key.legacy" ]]; then
+        if runuser -u "$BACKUP_USER" -- "$VENV_PYTHON" -m pip install m2secret; then
+            runuser -u "$BACKUP_USER" -- "$VENV_PYTHON" "$BASE_DIR/migrate_credentials.py" || warn "Credential migration failed. Credentials may need to be re-entered."
+            runuser -u "$BACKUP_USER" -- "$VENV_PYTHON" -m pip uninstall -y m2secret || warn "Unable to remove temporary m2secret package."
+        else
+            warn "Unable to install m2secret. Credentials must be re-entered."
+        fi
+    else
+        warn "Legacy encryption key unavailable. Credentials must be re-entered."
+    fi
 
 
     stage "Enable and start services"
