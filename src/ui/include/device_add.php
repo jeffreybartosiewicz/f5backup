@@ -3,7 +3,9 @@ require_once '/opt/f5backup/ui/include/PestJSON.php';
 
 $title = "Add Device";
 
-   // Validate required inputs
+// validate required inputs
+function validate_input(){
+   // required inputs
     $required = array(
         'name',
         'dns',
@@ -14,11 +16,24 @@ $title = "Add Device";
         'device_status'
     );
 
-    foreach ($required as $key) {
+	// Check for required inputs
+	foreach ($required as $key) {
         if (!isset($_POST[$key]) || !is_string($_POST[$key])) {
-            throw new Exception("Missing or invalid input: $key");
+            $contents .= "<p>Missing or invalid input</p>";
+			return false;
         }
     }
+	// Check for bad characters in name and IP
+	if ( bad_chars($name) || bad_chars($ip)) {
+		$contents .= "<p>Device name or IP address can't contain spaces or the following special characters: ' \" = % ; < > --</p>";
+		return false;
+	}
+	// Check if passwords match
+	if ($_POST["password"] != $_POST["password2"]) {
+        $contents .= "<p>Device User Passwords do not match!</p>"; 
+		return false;
+    }
+}
 
 // Check for certain SQL chars
 function bad_chars ($input) {
@@ -32,15 +47,10 @@ function bad_chars ($input) {
 // If post then update DB
 if ($_SERVER['REQUEST_METHOD'] == "POST" && $_POST["change"] == "Add") {
 	// If input contains bad chars then give errors
-	$name = $_POST["name"];
 	$ip = $_POST["ip"];
 	$dns = isset($_POST["dns"]);
 
-	if ( bad_chars($name) || bad_chars($ip)) {
-		$contents .= "Device name or IP address can't contain spaces or the following special characters: ' \" = % ; < > --";
-	} else if ($_POST["password"] != $_POST["password2"]) {
-        $contents .= "<p>Device User Passwords do not match!</p>"; 
-    } else {
+    if (validate_input()) {
 		if ($dns) { $ip = "NULL"; };
 		// If all checks pass then insert into DB
 		// Get encrypted password string
@@ -53,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST" && $_POST["change"] == "Add") {
 		$time = time();
 		$sth = $dbcore->prepare("INSERT INTO DEVICES ('NAME','IP','DATE_ADDED','CID_TIME','LAST_DATE','USERNAME','PASSWD','IS_ENABLED') 
 									VALUES (:name,:ip,$time,0,0,:user,:password,1)");
-		$sth->bindValue(':name',$name); 
+		$sth->bindValue(':name',$_POST["name"]); 
 		$sth->bindValue(':ip',$ip); 
 		$sth->bindValue(':user',$_POST["user"]);
 		$sth->bindValue(':password',$pass);
