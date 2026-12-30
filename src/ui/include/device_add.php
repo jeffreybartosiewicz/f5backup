@@ -9,12 +9,10 @@ function validate_input(){
    // required inputs
     $required = array(
         'name',
-        'dns',
         'ip',
         'user',
         'password',
         'password2',
-        'device_status'
     );
 
 	// Check for required inputs
@@ -85,6 +83,10 @@ if ($_SERVER['REQUEST_METHOD'] == "POST" && $_POST["change"] == "Add") {
 	};
 } 
 
+$dnsChecked = $dns ? 'checked' : '';
+$statusDisabled = $device_status == 0 ? 'selected' : '';
+$statusEnabled = $device_status == 1 ? 'selected' : '';
+
 $contents .= <<<EOD
 	<form action="devicemod.php?page=Add" method="post">
 	<table class="pagelet_table">
@@ -95,7 +97,7 @@ $contents .= <<<EOD
 		</tr>
 		<tr class="even">
 			<td>Use DNS name ?</td>
-			<td><input type="checkbox" name="dns" value="NULL" <?php if ($dns) echo "checked"; ?>></td>
+			<td><input type="checkbox" name="dns" value="NULL" $dnsChecked></td>
 		</tr>
 		<tr class="odd">
 			<td>IP Address</td>
@@ -113,8 +115,8 @@ $contents .= <<<EOD
 		</tr>
 		<tr class="odd"><td>Device Backup Status</td>
 			<td><select name="device_status">
-				<option value="0" <?php if ($device_status == 0) echo "selected"; ?>>DISABLED</option>
-				<option value="1" <?php if ($device_status == 1) echo "selected"; ?>>ENABLED</option>
+				<option value="0" $statusDisabled>DISABLED</option>
+				<option value="1" $statusEnabled>ENABLED</option>
 			</select></td>
 		</tr>
 	</table>
