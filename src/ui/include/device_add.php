@@ -20,19 +20,16 @@ function validate_input(){
 	// Check for required inputs
 	foreach ($required as $key) {
         if (!isset($_POST[$key]) || !is_string($_POST[$key])) {
-            $contents .= "<p>Missing or invalid input</p>";
-			return false;
+            return .= "<p>Missing or invalid input</p>";
         }
     }
 	// Check for bad characters in name and IP
 	if ( bad_chars($_POST["name"]) || bad_chars($_POST["ip"])) {
-		$contents .= "<p>Device name or IP address can't contain spaces or the following special characters: ' \" = % ; < > --</p>";
-		return false;
+		return "<p>Device name or IP address can't contain spaces or the following special characters: ' \" = % ; < > --</p>";
 	}
 	// Check if passwords match
 	if ($_POST["password"] != $_POST["password2"]) {
-        $contents .= "<p>Device User Passwords do not match!</p>"; 
-		return false;
+        return "<p>Device User Passwords do not match!</p>"; 
     }
 }
 
@@ -51,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST" && $_POST["change"] == "Add") {
 	$ip = $_POST["ip"];
 	$dns = isset($_POST["dns"]);
 
-    if (validate_input()) {
+    if ($contents .= validate_input() == "") {
 		if ($dns) { $ip = "NULL"; };
 		// If all checks pass then insert into DB
 		// Get encrypted password string
