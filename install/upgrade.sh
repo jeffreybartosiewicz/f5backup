@@ -9,7 +9,6 @@ BACKUP_USER=f5backup
 BACKUP_GROUP=f5backup
 WEB_GROUP=www-data
 PYTHON_INTERPRETER=python3.15
-APP_VERSION=$(<"$SOURCE_DIR/VERSION")
 INSTALLED_VERSION=""
 NON_INTERACTIVE=no
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -31,6 +30,7 @@ STAGE="argument parsing"
 VALIDATION_ERRORS=0
 DETECTED_INIT_SCRIPTS=()
 DETECTED_SYSTEMD_UNITS=()
+APP_VERSION=$(<"$SOURCE_DIR/VERSION")
 
 declare -A PROVIDED=()
 
@@ -200,7 +200,7 @@ main() {
     # -------------------- Preflight checks --------------------
     stage "Prerequisite validation"
     for command in sqlite3 openssl systemctl systemd-analyze runuser getent id useradd groupadd install find sed realpath stat; do
-        command -v "$command" >/dev/null || validation_error "Required command not found: $command"
+        command -v "$command" >/dev/null || fail "Required command not found: $command"
     done
     PYTHON_BIN=$(command -v "$PYTHON_INTERPRETER") || fail "Python interpreter not found."
     PYTHON_BIN=$(realpath -e -- "$PYTHON_BIN")
@@ -248,7 +248,7 @@ main() {
         [[ $(getent group "$name" | cut -d: -f3) != 0 ]] || validation_error "Root group not supported."
     done
     for name in tar du df readlink sha256sum sync mktemp; do
-        command -v "$name" >/dev/null || validation_error "Missing command: $name"
+        command -v "$name" >/dev/null || fail "Missing command: $name"
     done
 
 
@@ -336,7 +336,9 @@ main() {
     [[ "$ARCHIVE_DIR" != "$BASE_DIR" && "$ARCHIVE_DIR" != "$BASE_DIR/"* && "$ARCHIVE_DIR" != "$METADATA_DIR" && "$ARCHIVE_DIR" != "$METADATA_DIR/"* ]] || validation_error "Archive must be outside directories being removed."
 
     if (( VALIDATION_ERRORS > 0 )); then
-        fail "Validation failed."
+        printf 'Validation failed with %s error(s). Correct the above errors and try again.\n' "$VALIDATION_ERRORS" >&2
+        recovery_message
+        exit 1
     fi
 
     local legacy_bytes persistent_bytes archive_bytes archive_free app_free same_fs
@@ -356,7 +358,9 @@ main() {
     (( app_free + reclaimed_bytes >= required_bytes )) || validation_error "Insufficient estimated space for restored installation."
 
     if (( VALIDATION_ERRORS > 0 )); then
-        fail "Validation failed."
+        printf 'Validation failed with %s error(s). Correct the above errors and try again.\n' "$VALIDATION_ERRORS" >&2
+        recovery_message
+        exit 1
     fi
 
 
