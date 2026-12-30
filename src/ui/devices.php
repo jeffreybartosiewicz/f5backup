@@ -129,9 +129,9 @@ if ( isset($_GET["id"]) ) {
 				</tr>
 				<tr class="pglt_tb_filter">
 					<th></th>
-					<th><input type="text" class="col-filter" data-col="1" onkeyup="filterTable()" onkeydown="if(event.key==='Enter') event.preventDefault();" placeholder="Filter Cert..." style="width:95%;"></th>
-					<th><input type="text" class="col-filter" data-col="2" onkeyup="filterTable()" onkeydown="if(event.key==='Enter') event.preventDefault();" placeholder="Filter Device..." style="width:95%;"></th>
-					<th><input type="text" class="col-filter" data-col="3" onkeyup="filterTable()" onkeydown="if(event.key==='Enter') event.preventDefault();" placeholder="Filter CN..." style="width:95%;"></th>
+					<th><input type="text" class="col-filter" data-col="1" onkeyup="filterTable()" onkeydown="if(event.key==='Enter') event.preventDefault();" placeholder="Filter Name..." style="width:95%;"></th>
+					<th><input type="text" class="col-filter" data-col="2" onkeyup="filterTable()" onkeydown="if(event.key==='Enter') event.preventDefault();" placeholder="Filter IP..." style="width:95%;"></th>
+					<th><input type="text" class="col-filter" data-col="3" onkeyup="filterTable()" onkeydown="if(event.key==='Enter') event.preventDefault();" placeholder="Filter Status..." style="width:95%;"></th>
 				</tr>
 			</thead>
 			<tbody>\n
