@@ -3,6 +3,7 @@ require_once '/opt/f5backup/ui/include/PestJSON.php';
 
 $title = "Add Device";
 
+$contents = "";
 // validate required inputs
 function validate_input(){
    // required inputs
@@ -24,7 +25,7 @@ function validate_input(){
         }
     }
 	// Check for bad characters in name and IP
-	if ( bad_chars($name) || bad_chars($ip)) {
+	if ( bad_chars($_POST["name"]) || bad_chars($_POST["ip"])) {
 		$contents .= "<p>Device name or IP address can't contain spaces or the following special characters: ' \" = % ; < > --</p>";
 		return false;
 	}
@@ -69,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST" && $_POST["change"] == "Add") {
 		$sth->bindValue(':password',$pass);
 		$sth->execute();
 		//};				
-		$contents .= "\t<p>Device has been added: $name</p>\n";
+		$contents .= "\t<p>Device has been added: ".$_POST["name"]."</p>\n";
 	};
 } 
 
