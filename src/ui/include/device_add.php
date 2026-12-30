@@ -20,7 +20,7 @@ function validate_input(){
 	// Check for required inputs
 	foreach ($required as $key) {
         if (!isset($_POST[$key]) || !is_string($_POST[$key])) {
-            return .= "<p>Missing or invalid input</p>";
+            return "<p>Missing or invalid input</p>";
         }
     }
 	// Check for bad characters in name and IP
@@ -47,9 +47,8 @@ if ($_SERVER['REQUEST_METHOD'] == "POST" && $_POST["change"] == "Add") {
 	// If input contains bad chars then give errors
 	$ip = $_POST["ip"];
 	$dns = isset($_POST["dns"]);
-
-	$contents .= validate_input();
-    if ($contents == "") {
+	
+    if ($contents .= validate_input() == "") {
 		if ($dns) { $ip = "NULL"; };
 		// If all checks pass then insert into DB
 		// Get encrypted password string
