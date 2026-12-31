@@ -108,7 +108,7 @@ main() {
         fi
     }
 
-    if [[ "$NON_INTERACTIVE" == no ]]; then
+    if [[ "$NON_INTERACTIVE" != yes ]]; then
         [[ -t 0 ]] || fail "Interactive input unavailable; use --non-interactive."
         stage "Installation configuration"
         prompt BASE_DIR "Application directory"
@@ -216,7 +216,7 @@ main() {
 
     stage "Installation summary"
     printf '%-24s %s\n' 'Release:' "$APP_VERSION" 'Application directory:' "$BASE_DIR" 'Backup user:' "$BACKUP_USER" 'Backup group:' "$BACKUP_GROUP" 'Web group:' "$WEB_GROUP" 'Python:' "$PYTHON_BIN" 'Virtual environment:' "$VENV_DIR" 'Metadata:' "$METADATA_DIR/install.conf" 'Web configuration:' 'Manual (not modified)'
-    if [[ "$NON_INTERACTIVE" == no ]]; then
+    if [[ "$NON_INTERACTIVE" != yes ]]; then
         read -r -p 'Proceed with fresh installation? [y/N]: ' answer
         [[ "$answer" == y || "$answer" == Y ]] || fail "Installation cancelled."
     fi
@@ -498,7 +498,7 @@ make_clean() {
     fi
 
     # Request confirmation unless running unattended.
-    if [[ "$NON_INTERACTIVE" != no ]]; then
+    if [[ "$NON_INTERACTIVE" != yes ]]; then
         read -r -p "Proceed with cleanup? [y/N]: " response
 
         case "$response" in

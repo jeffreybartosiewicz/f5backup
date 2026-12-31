@@ -199,6 +199,8 @@ main() {
 
     # -------------------- Preflight checks --------------------
     stage "Prerequisite validation"
+
+    
     for command in sqlite3 openssl systemctl systemd-analyze runuser getent id useradd groupadd install find sed realpath stat; do
         command -v "$command" >/dev/null || fail "Required command not found: $command"
     done
@@ -338,7 +340,7 @@ main() {
     [[ "$ARCHIVE_DIR" != "$BASE_DIR" && "$ARCHIVE_DIR" != "$BASE_DIR/"* && "$ARCHIVE_DIR" != "$METADATA_DIR" && "$ARCHIVE_DIR" != "$METADATA_DIR/"* ]] || validation_error "Archive must be outside directories being removed."
 
     if (( VALIDATION_ERRORS > 0 )); then
-        printf 'Validation failed with %s error(s). Correct the above errors and try again.\n' "$VALIDATION_ERRORS" >&2
+        printf '\nValidation failed with %s error(s). Correct the above errors and try again.\n' "$VALIDATION_ERRORS" >&2
         recovery_message
         exit 1
     fi
@@ -352,15 +354,15 @@ main() {
     app_free=$(df -B1 --output=avail "$BASE_DIR" | tail -1)
     same_fs=no
     [[ $(stat -c %d "$BASE_DIR") != "$(stat -c %d "$ARCHIVE_DIR")" ]] || same_fs=yes
-    (( archive_free >= archive_bytes )) || validation_error "Insufficient space for legacy archive.\nAvailable: $(stat -c %d "$ARCHIVE_DIR")\nRequired:  $(stat -c %d "$BASE_DIR")"
+    (( archive_free >= archive_bytes )) || validation_error "Insufficient space for legacy archive. Available: $(stat -c %d "$ARCHIVE_DIR") Required:  $(stat -c %d "$BASE_DIR")"
     local reclaimed_bytes required_bytes
     reclaimed_bytes=$(du -s -B1 -- "$BASE_DIR" | cut -f1)
     required_bytes=$((persistent_bytes + INSTALL_ALLOWANCE_BYTES))
     [[ "$same_fs" != yes ]] || required_bytes=$((required_bytes + archive_bytes))
-    (( app_free + reclaimed_bytes >= required_bytes )) || validation_error "Insufficient estimated space for restored installation.\nAvailable: $((app_free + reclaimed_bytes))\nRequired: $required_bytes"
+    (( app_free + reclaimed_bytes >= required_bytes )) || validation_error "Insufficient estimated space for restored installation. Available: $((app_free + reclaimed_bytes)) Required: $required_bytes"
 
     if (( VALIDATION_ERRORS > 0 )); then
-        printf 'Validation failed with %s error(s). Correct the above errors and try again.\n' "$VALIDATION_ERRORS" >&2
+        printf '\nValidation failed with %s error(s). Correct the above errors and try again.\n' "$VALIDATION_ERRORS" >&2
         recovery_message
         exit 1
     fi
