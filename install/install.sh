@@ -10,7 +10,6 @@ BACKUP_USER=f5backup
 BACKUP_GROUP=f5backup
 WEB_GROUP=www-data
 PYTHON_INTERPRETER=python3.15
-APP_VERSION=$(<"$SOURCE_DIR/VERSION")
 NON_INTERACTIVE=no
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 REPO_DIR=$(dirname -- "$SCRIPT_DIR")
@@ -24,6 +23,7 @@ MAKE_CLEAN=no
 FORCE=no
 NO_START=no
 declare -A PROVIDED=()
+APP_VERSION=$(<"$SOURCE_DIR/VERSION")
 
 fail() {
     printf 'ERROR: %s\n' "$*" >&2
