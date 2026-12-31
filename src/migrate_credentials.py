@@ -15,7 +15,7 @@ def migrate_password(password, cryptokey, encryption):
         return password
     secret = m2secret.Secret()
     secret.deserialize(password)
-    return encryption.encrypt(secret.decrypt(cryptokey))
+    return encryption.encrypt(secret.decrypt(cryptokey).decode())
 
 
 def main():

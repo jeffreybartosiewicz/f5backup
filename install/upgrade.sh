@@ -200,7 +200,7 @@ main() {
     # -------------------- Preflight checks --------------------
     stage "Prerequisite validation"
 
-    
+
     for command in sqlite3 openssl systemctl systemd-analyze runuser getent id useradd groupadd install find sed realpath stat; do
         command -v "$command" >/dev/null || fail "Required command not found: $command"
     done
@@ -555,7 +555,7 @@ SQL
     stage "Legacy credential migration"
     [[ $(sha256sum "$BASE_DIR/.keystore/backup.key") == "$new_key_hash" ]] || fail "New backup key validation failed."
     if [[ -s "$BASE_DIR/.keystore/backup.key.legacy" ]]; then
-        if runuser -u "$BACKUP_USER" -- "$VENV_PYTHON" -m pip install m2secret; then
+        if runuser -u "$BACKUP_USER" -- "$VENV_PYTHON" -m pip install "m2secret-py3>=1.3"; then
             runuser -u "$BACKUP_USER" -- "$VENV_PYTHON" "$BASE_DIR/migrate_credentials.py" || warn "Credential migration failed. Credentials may need to be re-entered."
             runuser -u "$BACKUP_USER" -- "$VENV_PYTHON" -m pip uninstall -y m2secret || warn "Unable to remove temporary m2secret package."
         else
