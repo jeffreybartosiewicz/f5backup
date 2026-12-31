@@ -557,7 +557,7 @@ SQL
     if [[ -s "$BASE_DIR/.keystore/backup.key.legacy" ]]; then
         if runuser -u "$BACKUP_USER" -- "$VENV_PYTHON" -m pip install "m2secret-py3>=1.3"; then
             runuser -u "$BACKUP_USER" -- "$VENV_PYTHON" "$BASE_DIR/migrate_credentials.py" || warn "Credential migration failed. Credentials may need to be re-entered."
-            runuser -u "$BACKUP_USER" -- "$VENV_PYTHON" -m pip uninstall -y m2secret || warn "Unable to remove temporary m2secret package."
+            runuser -u "$BACKUP_USER" -- "$VENV_PYTHON" -m pip uninstall -y m2secret-py3 || warn "Unable to remove temporary m2secret package."
         else
             warn "Unable to install m2secret. Credentials must be re-entered."
         fi
