@@ -450,12 +450,12 @@ main() {
     check_mounts
 
     ARCHIVE_FILE=$(mktemp "$ARCHIVE_DIR/f5backup-legacy-$(date -u +%Y%m%d-%H%M%S)-XXXXXX.tar")
-    tar --create --file="$ARCHIVE_FILE" --directory=/ --one-file-system --acls --xattrs --selinux "${archive_members[@]}"
+    tar --create --checkpoint=.2000 --file="$ARCHIVE_FILE" --directory=/ --one-file-system --acls --xattrs --selinux "${archive_members[@]}"
     chmod 0600 "$ARCHIVE_FILE"
     
     
     stage "Verify legacy archive"
-    tar --compare --file="$ARCHIVE_FILE" --directory=/
+    tar --compare --checkpoint=.2000 --file="$ARCHIVE_FILE" --directory=/
     tar --list --file="$ARCHIVE_FILE" >/dev/null
     sha256sum "$ARCHIVE_FILE" > "$ARCHIVE_FILE.sha256"
     sync -f "$ARCHIVE_FILE"
